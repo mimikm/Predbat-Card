@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.4.9";
+const CARD_VERSION = "0.5.0";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -1218,6 +1218,206 @@ Object.assign(TRANSLATIONS.pl, { ed_merge_car_actions: "Łącz kolejne sloty ła
 Object.assign(TRANSLATIONS.es, { ed_merge_car_actions: "Unir franjas de carga del coche seguidas" });
 Object.assign(TRANSLATIONS.de, { ed_merge_car_actions: "Aufeinanderfolgende Auto-Ladeslots zusammenfassen", dq_good: "{v}% gut über {d} Tage" });
 
+// 0.5: history, control health, why, scenarios, Axle and extras
+Object.assign(TRANSLATIONS.en, {
+  rate_adj_legend: "Set manually or by an event",
+  tab_history: "History", history_chart: "History", yesterday: "Yesterday",
+  hist_none: "No history yet. Predbat builds past days a few hours after it starts, and the bill once your supplier publishes it.",
+  hist_predbat: "Predbat", hist_billed: "Billed", hist_billed_by: "Billed ({v})", hist_bill_pending: "Bill not in yet",
+  hist_credits: "Credits", hist_saving: "{n} Octopoints", hist_week: "{n} days: billed {b}, Predbat {p}",
+  hist_standing: "Standing charge", hist_no_plan: "Predbat hasn't replayed this day, so only the bill is shown.", hist_soc: "Battery",
+  health_chip: "Control", health_summary: "{n} control problems in the last 24 h", health_summary_one: "1 control problem in the last 24 h",
+  health_failures: "{n} commands not followed", health_failures_one: "1 command not followed",
+  health_conflicts: "{n} settings changed outside Predbat", health_conflicts_one: "1 setting changed outside Predbat",
+  health_mode_charging: "charging", health_mode_exporting: "exporting", health_mode_freeze_charging: "freeze charging", health_mode_freeze_exporting: "freeze exporting",
+  health_asked: "asked {a}, measured {m}", health_changed: "Predbat set {a}, now {b}",
+  health_hint_fail: "Predbat asked the inverter to charge or export, but the battery didn't follow. Check the inverter's connection, mode and limits.",
+  health_hint_conflict: "Something else (an app, automation or the inverter itself) changed a setting Predbat controls. It may work against the plan.",
+  axle_tile: "Axle VPP", axle_live: "live", axle_import: "import event", axle_export: "export event",
+  surplus_v: "surplus {v} kW", force_export: "force export",
+  rate_adj_manual: "Rate set manually", rate_adj_user: "Your rate", rate_adj_increment: "Rate adjusted", rate_adj_saving: "Saving session rate", rate_adj_est: "Estimated rate",
+  scen_band: "Poor–good solar", scen_low: "Poor solar", scen_high: "Good solar",
+  clipped: "Clipped", clipped_hint: "Solar the inverter can't use or export (above its limit)",
+  bal_balanced: "balanced", bal_holding: "balancing", bal_calibrating: "calibrating",
+  bal_held: "Held", bal_charge_held: "Charge held", bal_discharge_held: "Discharge held",
+  bal_hold_hint: "Predbat is holding this inverter back so the batteries stay level", bal_spread: "Batteries {v}% apart",
+  iog_cap: "IOG cap: {u} of {c} min used, {p} planned",
+  ed_show_history: "History tab (past days and your bill)", ed_show_health: "Control problem warnings",
+  ed_show_scenarios: "Poor/good solar band on battery chart", ed_show_reasons: "Why Predbat chose each slot",
+  grp_history: "History", grp_health: "Control health", grp_extras: "Extras",
+  e_billing: "Supplier bill", e_plan_history: "Past days' plans", e_cost_yesterday: "Cost yesterday (with plan)",
+  e_control_failures: "Control failures", e_control_conflicts: "Settings changed outside Predbat", e_balance: "Inverter balancing",
+  e_octopus_cap: "Intelligent Octopus cap used", e_axle_event: "Axle VPP event", e_solar_surplus: "Solar surplus power",
+  e_force_export_slot: "In a force export slot", e_car_soc_tracked: "Car SoC tracked by Predbat",
+  // why Predbat chose a slot (used when the plan doesn't carry Predbat's own English wording)
+  why_demand_rising: "Demand: battery level expected to rise from solar; nothing scheduled.",
+  why_demand_falling: "Demand: the battery covers house load; nothing scheduled.",
+  why_demand_steady: "Demand: battery level expected to stay steady; nothing scheduled.",
+  why_hold_for_car: "Hold for car: the battery doesn't discharge while the car charges.",
+  why_hold_for_car_before_export: "Until {split_time}, the battery doesn't discharge while the car charges.",
+  why_demand_before_export_rising: "Until {split_time}, battery level expected to rise from solar.",
+  why_demand_before_export_falling: "Until {split_time}, the battery covers house load.",
+  why_demand_before_export_steady: "Until {split_time}, battery level expected to stay steady.",
+  why_freeze_charge: "Freeze charging: holds the current level (import {rate}p vs {threshold}p threshold).",
+  why_hold_charge_at_target: "Holding: already at or above the {target_percent}% target.",
+  why_charge_low_rate: "Charging to {target_percent}% at {rate_kw} kW, import {rate}p/kWh.",
+  why_freeze_export: "Freeze exporting: solar surplus goes to the grid, the battery isn't discharged.",
+  why_hold_export_unreachable: "Export window not used: the battery won't reach {target_percent}%.",
+  why_export_high_rate: "Exporting to {target_percent}% at {rate_kw} kW, export {rate}p/kWh.",
+  why_manual_override_charge: "You set this slot to charge.", why_manual_override_freeze_charge: "You set this slot to freeze charging.",
+  why_manual_override_export: "You set this slot to export.", why_manual_override_freeze_export: "You set this slot to freeze exporting.",
+  why_manual_override_demand: "You set this slot to demand.",
+  why_mixed_slot_states: "This slot changed state: {states}.", why_status_warning: "Predbat reported a problem: {warnings}",
+});
+Object.assign(TRANSLATIONS.pl, {
+  rate_adj_legend: "Ustawiona ręcznie lub przez zdarzenie",
+  tab_history: "Historia", history_chart: "Historia", yesterday: "Wczoraj",
+  hist_none: "Brak historii. Predbat odtwarza poprzednie dni kilka godzin po starcie, a rachunek, gdy dostawca go opublikuje.",
+  hist_predbat: "Predbat", hist_billed: "Rachunek", hist_billed_by: "Rachunek ({v})", hist_bill_pending: "Rachunku jeszcze nie ma",
+  hist_credits: "Zwroty", hist_saving: "{n} Octopoints", hist_week: "{n} dni: rachunek {b}, Predbat {p}",
+  hist_standing: "Opłata stała", hist_no_plan: "Predbat nie odtworzył tego dnia, więc widać tylko rachunek.", hist_soc: "Bateria",
+  health_chip: "Sterowanie", health_summary: "{n} problemów ze sterowaniem w ciągu 24 h", health_summary_one: "1 problem ze sterowaniem w ciągu 24 h",
+  health_summary_few: "{n} problemy ze sterowaniem w ciągu 24 h",
+  health_failures: "{n} poleceń niewykonanych", health_failures_one: "1 polecenie niewykonane", health_failures_few: "{n} polecenia niewykonane",
+  health_conflicts: "{n} zmian ustawień poza Predbatem", health_conflicts_one: "1 zmiana ustawień poza Predbatem", health_conflicts_few: "{n} zmiany ustawień poza Predbatem",
+  health_mode_charging: "ładowanie", health_mode_exporting: "oddawanie", health_mode_freeze_charging: "zamrożone ładowanie", health_mode_freeze_exporting: "zamrożone oddawanie",
+  health_asked: "żądano {a}, zmierzono {m}", health_changed: "Predbat ustawił {a}, teraz {b}",
+  health_hint_fail: "Predbat kazał falownikowi ładować lub oddawać, ale bateria tego nie zrobiła. Sprawdź połączenie, tryb i limity falownika.",
+  health_hint_conflict: "Coś innego (aplikacja, automatyzacja lub sam falownik) zmieniło ustawienie, którym steruje Predbat. Może to psuć plan.",
+  axle_tile: "Axle VPP", axle_live: "trwa", axle_import: "zdarzenie poboru", axle_export: "zdarzenie oddawania",
+  surplus_v: "nadwyżka {v} kW", force_export: "wymuszone oddawanie",
+  rate_adj_manual: "Stawka ustawiona ręcznie", rate_adj_user: "Twoja stawka", rate_adj_increment: "Stawka zmieniona", rate_adj_saving: "Stawka sesji oszczędzania", rate_adj_est: "Stawka szacowana",
+  scen_band: "Słabe–dobre słońce", scen_low: "Słabe słońce", scen_high: "Dobre słońce",
+  clipped: "Obcięte", clipped_hint: "Energia PV, której falownik nie może zużyć ani oddać (ponad jego limit)",
+  bal_balanced: "wyrównane", bal_holding: "wyrównywanie", bal_calibrating: "kalibracja",
+  bal_held: "Wstrzymany", bal_charge_held: "Ładowanie wstrzymane", bal_discharge_held: "Rozładowanie wstrzymane",
+  bal_hold_hint: "Predbat wstrzymuje ten falownik, aby baterie miały równy poziom", bal_spread: "Różnica baterii {v}%",
+  iog_cap: "Limit IOG: {u} z {c} min użyte, {p} zaplanowane",
+  ed_show_history: "Zakładka Historia (poprzednie dni i rachunek)", ed_show_health: "Ostrzeżenia o problemach ze sterowaniem",
+  ed_show_scenarios: "Pas słabe/dobre słońce na wykresie baterii", ed_show_reasons: "Dlaczego Predbat wybrał dany slot",
+  grp_history: "Historia", grp_health: "Stan sterowania", grp_extras: "Dodatki",
+  e_billing: "Rachunek od dostawcy", e_plan_history: "Plany poprzednich dni", e_cost_yesterday: "Koszt wczoraj (z planem)",
+  e_control_failures: "Nieudane polecenia", e_control_conflicts: "Zmiany ustawień poza Predbatem", e_balance: "Wyrównywanie falowników",
+  e_octopus_cap: "Wykorzystany limit Intelligent Octopus", e_axle_event: "Zdarzenie Axle VPP", e_solar_surplus: "Nadwyżka PV",
+  e_force_export_slot: "W slocie wymuszonego oddawania", e_car_soc_tracked: "Stan auta śledzony przez Predbat",
+  why_demand_rising: "Zapotrzebowanie: poziom baterii wzrośnie dzięki PV; nic nie zaplanowano.",
+  why_demand_falling: "Zapotrzebowanie: bateria pokrywa zużycie domu; nic nie zaplanowano.",
+  why_demand_steady: "Zapotrzebowanie: poziom baterii bez zmian; nic nie zaplanowano.",
+  why_hold_for_car: "Wstrzymanie dla auta: bateria nie rozładowuje się, gdy auto się ładuje.",
+  why_hold_for_car_before_export: "Do {split_time} bateria nie rozładowuje się, gdy auto się ładuje.",
+  why_demand_before_export_rising: "Do {split_time} poziom baterii wzrośnie dzięki PV.",
+  why_demand_before_export_falling: "Do {split_time} bateria pokrywa zużycie domu.",
+  why_demand_before_export_steady: "Do {split_time} poziom baterii bez zmian.",
+  why_freeze_charge: "Zamrożone ładowanie: bateria trzyma poziom (pobór {rate}p wobec progu {threshold}p).",
+  why_hold_charge_at_target: "Wstrzymanie: już na poziomie {target_percent}% lub wyżej.",
+  why_charge_low_rate: "Ładowanie do {target_percent}% z mocą {rate_kw} kW, pobór {rate}p/kWh.",
+  why_freeze_export: "Zamrożone oddawanie: nadwyżka PV idzie do sieci, bateria się nie rozładowuje.",
+  why_hold_export_unreachable: "Okno oddawania niewykorzystane: bateria nie osiągnie {target_percent}%.",
+  why_export_high_rate: "Oddawanie do {target_percent}% z mocą {rate_kw} kW, stawka {rate}p/kWh.",
+  why_manual_override_charge: "Ustawiłeś ten slot na ładowanie.", why_manual_override_freeze_charge: "Ustawiłeś ten slot na zamrożone ładowanie.",
+  why_manual_override_export: "Ustawiłeś ten slot na oddawanie.", why_manual_override_freeze_export: "Ustawiłeś ten slot na zamrożone oddawanie.",
+  why_manual_override_demand: "Ustawiłeś ten slot na zapotrzebowanie.",
+  why_mixed_slot_states: "Stan zmieniał się w tym slocie: {states}.", why_status_warning: "Predbat zgłosił problem: {warnings}",
+});
+Object.assign(TRANSLATIONS.es, {
+  rate_adj_legend: "Fijada a mano o por un evento",
+  tab_history: "Historial", history_chart: "Historial", yesterday: "Ayer",
+  hist_none: "Aún no hay historial. Predbat reconstruye los días anteriores unas horas después de arrancar, y la factura cuando tu comercializadora la publica.",
+  hist_predbat: "Predbat", hist_billed: "Facturado", hist_billed_by: "Facturado ({v})", hist_bill_pending: "Factura aún no disponible",
+  hist_credits: "Abonos", hist_saving: "{n} Octopoints", hist_week: "{n} días: facturado {b}, Predbat {p}",
+  hist_standing: "Término fijo", hist_no_plan: "Predbat no ha reconstruido este día, solo se muestra la factura.", hist_soc: "Batería",
+  health_chip: "Control", health_summary: "{n} problemas de control en las últimas 24 h", health_summary_one: "1 problema de control en las últimas 24 h",
+  health_failures: "{n} órdenes no cumplidas", health_failures_one: "1 orden no cumplida",
+  health_conflicts: "{n} ajustes cambiados fuera de Predbat", health_conflicts_one: "1 ajuste cambiado fuera de Predbat",
+  health_mode_charging: "carga", health_mode_exporting: "exportación", health_mode_freeze_charging: "carga congelada", health_mode_freeze_exporting: "exportación congelada",
+  health_asked: "pedido {a}, medido {m}", health_changed: "Predbat puso {a}, ahora {b}",
+  health_hint_fail: "Predbat pidió al inversor cargar o exportar, pero la batería no lo hizo. Revisa la conexión, el modo y los límites del inversor.",
+  health_hint_conflict: "Otra cosa (una app, una automatización o el propio inversor) cambió un ajuste que controla Predbat. Puede ir en contra del plan.",
+  axle_tile: "Axle VPP", axle_live: "en curso", axle_import: "evento de importación", axle_export: "evento de exportación",
+  surplus_v: "excedente {v} kW", force_export: "exportación forzada",
+  rate_adj_manual: "Tarifa manual", rate_adj_user: "Tu tarifa", rate_adj_increment: "Tarifa ajustada", rate_adj_saving: "Tarifa de sesión de ahorro", rate_adj_est: "Tarifa estimada",
+  scen_band: "Poco–mucho sol", scen_low: "Poco sol", scen_high: "Mucho sol",
+  clipped: "Recortado", clipped_hint: "Energía solar que el inversor no puede usar ni exportar (por encima de su límite)",
+  bal_balanced: "equilibrado", bal_holding: "equilibrando", bal_calibrating: "calibrando",
+  bal_held: "Retenido", bal_charge_held: "Carga retenida", bal_discharge_held: "Descarga retenida",
+  bal_hold_hint: "Predbat retiene este inversor para que las baterías estén al mismo nivel", bal_spread: "Diferencia entre baterías {v}%",
+  iog_cap: "Límite IOG: {u} de {c} min usados, {p} previstos",
+  ed_show_history: "Pestaña Historial (días anteriores y tu factura)", ed_show_health: "Avisos de problemas de control",
+  ed_show_scenarios: "Banda poco/mucho sol en el gráfico de batería", ed_show_reasons: "Por qué Predbat eligió cada tramo",
+  grp_history: "Historial", grp_health: "Estado del control", grp_extras: "Extras",
+  e_billing: "Factura de la comercializadora", e_plan_history: "Planes de días anteriores", e_cost_yesterday: "Coste de ayer (con plan)",
+  e_control_failures: "Órdenes fallidas", e_control_conflicts: "Ajustes cambiados fuera de Predbat", e_balance: "Equilibrado de inversores",
+  e_octopus_cap: "Límite de Intelligent Octopus usado", e_axle_event: "Evento Axle VPP", e_solar_surplus: "Excedente solar",
+  e_force_export_slot: "En tramo de exportación forzada", e_car_soc_tracked: "Carga del coche seguida por Predbat",
+  why_demand_rising: "Demanda: la batería subirá con la solar; nada programado.",
+  why_demand_falling: "Demanda: la batería cubre el consumo de la casa; nada programado.",
+  why_demand_steady: "Demanda: la batería se mantendrá estable; nada programado.",
+  why_hold_for_car: "Mantener para el coche: la batería no se descarga mientras carga el coche.",
+  why_hold_for_car_before_export: "Hasta las {split_time}, la batería no se descarga mientras carga el coche.",
+  why_demand_before_export_rising: "Hasta las {split_time}, la batería subirá con la solar.",
+  why_demand_before_export_falling: "Hasta las {split_time}, la batería cubre el consumo de la casa.",
+  why_demand_before_export_steady: "Hasta las {split_time}, la batería se mantendrá estable.",
+  why_freeze_charge: "Carga congelada: mantiene el nivel (importación {rate}p frente al umbral de {threshold}p).",
+  why_hold_charge_at_target: "Mantener: ya está en el objetivo de {target_percent}% o por encima.",
+  why_charge_low_rate: "Cargando hasta {target_percent}% a {rate_kw} kW, importación {rate}p/kWh.",
+  why_freeze_export: "Exportación congelada: el excedente solar va a la red, la batería no se descarga.",
+  why_hold_export_unreachable: "Ventana de exportación sin usar: la batería no llegará al {target_percent}%.",
+  why_export_high_rate: "Exportando hasta {target_percent}% a {rate_kw} kW, exportación {rate}p/kWh.",
+  why_manual_override_charge: "Pusiste este tramo en carga.", why_manual_override_freeze_charge: "Pusiste este tramo en carga congelada.",
+  why_manual_override_export: "Pusiste este tramo en exportación.", why_manual_override_freeze_export: "Pusiste este tramo en exportación congelada.",
+  why_manual_override_demand: "Pusiste este tramo en demanda.",
+  why_mixed_slot_states: "Este tramo cambió de estado: {states}.", why_status_warning: "Predbat informó de un problema: {warnings}",
+});
+Object.assign(TRANSLATIONS.de, {
+  rate_adj_legend: "Manuell oder durch ein Event gesetzt",
+  tab_history: "Verlauf", history_chart: "Verlauf", yesterday: "Gestern",
+  hist_none: "Noch kein Verlauf. Predbat spielt vergangene Tage ein paar Stunden nach dem Start nach, die Rechnung sobald dein Anbieter sie veröffentlicht.",
+  hist_predbat: "Predbat", hist_billed: "Abgerechnet", hist_billed_by: "Abgerechnet ({v})", hist_bill_pending: "Rechnung noch nicht da",
+  hist_credits: "Gutschriften", hist_saving: "{n} Octopoints", hist_week: "{n} Tage: abgerechnet {b}, Predbat {p}",
+  hist_standing: "Grundgebühr", hist_no_plan: "Predbat hat diesen Tag nicht nachgespielt, daher nur die Rechnung.", hist_soc: "Batterie",
+  health_chip: "Steuerung", health_summary: "{n} Steuerungsprobleme in den letzten 24 Std.", health_summary_one: "1 Steuerungsproblem in den letzten 24 Std.",
+  health_failures: "{n} Befehle nicht umgesetzt", health_failures_one: "1 Befehl nicht umgesetzt",
+  health_conflicts: "{n} Einstellungen außerhalb von Predbat geändert", health_conflicts_one: "1 Einstellung außerhalb von Predbat geändert",
+  health_mode_charging: "Laden", health_mode_exporting: "Einspeisen", health_mode_freeze_charging: "Ladestopp", health_mode_freeze_exporting: "Einspeisestopp",
+  health_asked: "angefordert {a}, gemessen {m}", health_changed: "Predbat setzte {a}, jetzt {b}",
+  health_hint_fail: "Predbat hat den Wechselrichter zum Laden oder Einspeisen aufgefordert, aber die Batterie hat nicht reagiert. Prüfe Verbindung, Modus und Grenzen des Wechselrichters.",
+  health_hint_conflict: "Etwas anderes (eine App, eine Automatisierung oder der Wechselrichter selbst) hat eine von Predbat gesteuerte Einstellung geändert. Das kann dem Plan entgegenwirken.",
+  axle_tile: "Axle VPP", axle_live: "läuft", axle_import: "Bezugs-Event", axle_export: "Einspeise-Event",
+  surplus_v: "Überschuss {v} kW", force_export: "erzwungene Einspeisung",
+  rate_adj_manual: "Tarif manuell gesetzt", rate_adj_user: "Dein Tarif", rate_adj_increment: "Tarif angepasst", rate_adj_saving: "Tarif Sparsitzung", rate_adj_est: "Geschätzter Tarif",
+  scen_band: "Wenig–viel Sonne", scen_low: "Wenig Sonne", scen_high: "Viel Sonne",
+  clipped: "Abgeregelt", clipped_hint: "Solarstrom, den der Wechselrichter weder nutzen noch einspeisen kann (über seinem Limit)",
+  bal_balanced: "ausgeglichen", bal_holding: "gleicht aus", bal_calibrating: "kalibriert",
+  bal_held: "Gehalten", bal_charge_held: "Laden gehalten", bal_discharge_held: "Entladen gehalten",
+  bal_hold_hint: "Predbat hält diesen Wechselrichter zurück, damit die Batterien gleich voll bleiben", bal_spread: "Batterien {v}% auseinander",
+  iog_cap: "IOG-Limit: {u} von {c} Min. genutzt, {p} geplant",
+  ed_show_history: "Verlauf-Tab (vergangene Tage und deine Rechnung)", ed_show_health: "Warnungen bei Steuerungsproblemen",
+  ed_show_scenarios: "Band wenig/viel Sonne im Batteriediagramm", ed_show_reasons: "Warum Predbat jeden Slot gewählt hat",
+  grp_history: "Verlauf", grp_health: "Steuerungszustand", grp_extras: "Extras",
+  e_billing: "Rechnung des Anbieters", e_plan_history: "Pläne vergangener Tage", e_cost_yesterday: "Kosten gestern (mit Plan)",
+  e_control_failures: "Fehlgeschlagene Befehle", e_control_conflicts: "Außerhalb von Predbat geänderte Einstellungen", e_balance: "Wechselrichter-Ausgleich",
+  e_octopus_cap: "Genutztes Intelligent-Octopus-Limit", e_axle_event: "Axle-VPP-Event", e_solar_surplus: "Solarüberschuss",
+  e_force_export_slot: "Im Slot erzwungener Einspeisung", e_car_soc_tracked: "Von Predbat verfolgter Auto-Ladestand",
+  why_demand_rising: "Eigenverbrauch: Batteriestand steigt durch Solar; nichts geplant.",
+  why_demand_falling: "Eigenverbrauch: die Batterie deckt den Hausverbrauch; nichts geplant.",
+  why_demand_steady: "Eigenverbrauch: Batteriestand bleibt gleich; nichts geplant.",
+  why_hold_for_car: "Für Auto halten: die Batterie entlädt nicht, während das Auto lädt.",
+  why_hold_for_car_before_export: "Bis {split_time} entlädt die Batterie nicht, während das Auto lädt.",
+  why_demand_before_export_rising: "Bis {split_time} steigt der Batteriestand durch Solar.",
+  why_demand_before_export_falling: "Bis {split_time} deckt die Batterie den Hausverbrauch.",
+  why_demand_before_export_steady: "Bis {split_time} bleibt der Batteriestand gleich.",
+  why_freeze_charge: "Ladestopp: hält den Stand (Bezug {rate}p gegenüber Schwelle {threshold}p).",
+  why_hold_charge_at_target: "Halten: bereits auf oder über dem Ziel von {target_percent}%.",
+  why_charge_low_rate: "Laden auf {target_percent}% mit {rate_kw} kW, Bezug {rate}p/kWh.",
+  why_freeze_export: "Einspeisestopp: Solarüberschuss geht ins Netz, die Batterie entlädt nicht.",
+  why_hold_export_unreachable: "Einspeisefenster ungenutzt: die Batterie erreicht {target_percent}% nicht.",
+  why_export_high_rate: "Einspeisen bis {target_percent}% mit {rate_kw} kW, Einspeisung {rate}p/kWh.",
+  why_manual_override_charge: "Du hast diesen Slot auf Laden gesetzt.", why_manual_override_freeze_charge: "Du hast diesen Slot auf Ladestopp gesetzt.",
+  why_manual_override_export: "Du hast diesen Slot auf Einspeisen gesetzt.", why_manual_override_freeze_export: "Du hast diesen Slot auf Einspeisestopp gesetzt.",
+  why_manual_override_demand: "Du hast diesen Slot auf Eigenverbrauch gesetzt.",
+  why_mixed_slot_states: "Dieser Slot hat den Zustand gewechselt: {states}.", why_status_warning: "Predbat hat ein Problem gemeldet: {warnings}",
+});
+
 function pickLang(hass, config) {
   const want = (config && config.language && config.language !== "auto")
     ? config.language
@@ -1286,6 +1486,17 @@ const SOLCAST_DAYS = ["sensor.solcast_pv_forecast_forecast_today", "sensor.solca
   "sensor.solcast_pv_forecast_forecast_day_3", "sensor.solcast_pv_forecast_forecast_day_4"];
 // your inverters' own sensors: one entity per inverter (a list)
 const INV_OWN_KEYS = ["inverter_soc", "inverter_soc_kwh", "inverter_capacity", "inverter_battery_power", "inverter_pv_power"];
+// 0.5: history (replayed past days and the supplier's bill), control health and extras
+const HISTORY_KEYS = ["billing", "plan_history", "cost_yesterday"];
+const HEALTH_KEYS = ["control_failures", "control_conflicts", "balance"];
+const EXTRA_KEYS = ["octopus_cap", "axle_event", "solar_surplus", "force_export_slot"];
+ENTITY_KEYS.push(...HISTORY_KEYS, ...HEALTH_KEYS, ...EXTRA_KEYS, "car_soc_tracked");
+ENTITY_GROUPS.history = [...HISTORY_KEYS];
+ENTITY_GROUPS.health = [...HEALTH_KEYS];
+ENTITY_GROUPS.extras = [...EXTRA_KEYS];
+ENTITY_GROUPS.car.push("car_soc_tracked");
+OPTIONAL_KEYS.push(...HISTORY_KEYS, ...HEALTH_KEYS, ...EXTRA_KEYS, "car_soc_tracked");
+CAR_PER_CAR.push("car_soc_tracked");
 
 function defaultEntities(prefix) {
   const p = (prefix || "predbat").trim() || "predbat";
@@ -1343,13 +1554,28 @@ function defaultEntities(prefix) {
     carbon_intensity: `sensor.${p}_carbon_intensity`,
     pv_power: `${p}.pv_power`,
     battery_power: `${p}.battery_power`,
+    billing: `sensor.${p}_billing`,
+    plan_history: `${p}.plan_history`,
+    cost_yesterday: `${p}.cost_yesterday`,
+    control_failures: `${p}.control_failures`,
+    control_conflicts: `${p}.control_conflicts`,
+    balance: `sensor.${p}_balance_inverters`,
+    octopus_cap: `${p}.octopus_cap_used`,
+    axle_event: `binary_sensor.${p}_axle_event`,
+    solar_surplus: `${p}.solar_surplus_power`,
+    force_export_slot: `binary_sensor.${p}_force_export_slot`,
+    car_soc_tracked: `sensor.${p}_car_manual_soc_tracked`,
   };
 }
 
+/* Rate adjust types Predbat marks plan rows with: set by you or an event, or its own estimate */
+const RATE_ADJ_SET = ["manual", "user", "increment", "saving"];
+const RATE_EST_SET = ["offset", "future"];
+
 /* Layout: what can be arranged, in default order */
 const SECTION_IDS = ["header", "alerts", "overview", "inverters", "charts", "timeline", "actions", "table"];
-const TILE_IDS = ["battery", "now", "cost", "saving", "charge", "export", "solar", "carbon", "car", "iboost"];
-const CHART_IDS = ["battery", "grid", "rates", "solar", "carbon", "car", "data"];
+const TILE_IDS = ["battery", "now", "cost", "saving", "charge", "export", "solar", "carbon", "car", "iboost", "axle"];
+const CHART_IDS = ["battery", "grid", "rates", "solar", "carbon", "car", "history", "data"];
 const LAYOUT_KEYS = { sections: "section_order", tiles: "tile_order", charts: "chart_order" };
 const HIDDEN_KEYS = { sections: "hidden_sections", tiles: "hidden_tiles", charts: "hidden_charts" };
 const LAYOUT_IDS = { sections: SECTION_IDS, tiles: TILE_IDS, charts: CHART_IDS };
@@ -1378,12 +1604,12 @@ const LAYOUT_ICON = {
     charts: "mdi:chart-line", timeline: "mdi:timeline-outline", actions: "mdi:format-list-checks", table: "mdi:table" },
   tiles: { battery: "mdi:battery-60", now: "mdi:home-lightning-bolt-outline", cost: "mdi:cash", saving: "mdi:piggy-bank-outline",
     charge: "mdi:battery-arrow-up", export: "mdi:battery-arrow-down", solar: "mdi:solar-power-variant", carbon: "mdi:molecule-co2",
-    car: "mdi:car-electric", iboost: "mdi:water-boiler" },
+    car: "mdi:car-electric", iboost: "mdi:water-boiler", axle: "mdi:transmission-tower" },
   charts: { battery: "mdi:battery-charging-high", grid: "mdi:transmission-tower", rates: "mdi:cash-multiple", solar: "mdi:white-balance-sunny",
-    carbon: "mdi:molecule-co2", car: "mdi:car-electric", data: "mdi:database-alert-outline" },
+    carbon: "mdi:molecule-co2", car: "mdi:car-electric", history: "mdi:history", data: "mdi:database-alert-outline" },
 };
 const TILE_LABEL = { battery: "battery", now: "now", cost: "cost_today", saving: "saving_today", charge: "next_charge", export: "next_export",
-  solar: "pv_today_tile", carbon: "carbon_tile", car: "car", iboost: "iboost" };
+  solar: "pv_today_tile", carbon: "carbon_tile", car: "car", iboost: "iboost", axle: "axle_tile" };
 const LAYOUT_LABEL = {
   sections: (id, t) => [t("lay_s_" + id), LAYOUT_ICON.sections[id]],
   tiles: (id, t) => [t(TILE_LABEL[id]), LAYOUT_ICON.tiles[id]],
@@ -1423,6 +1649,10 @@ const DEFAULT_CONFIG = {
   show_load_forecast: true,
   show_grid_pv: true,
   next_include_hold: false,
+  show_history: "auto",
+  show_health: true,
+  show_scenarios: true,
+  show_reasons: true,
   show_pv_actual: true,
   show_inverters: "auto",
   inverter_names: "",
@@ -2391,6 +2621,22 @@ ha-card.m-light { --pb-pv: #e0a500; }
 .pv-days button.on { border-color: var(--pb-pv); color: var(--primary-text-color); background: color-mix(in srgb, var(--pb-pv) 18%, transparent); }
 .s-neon .pv-days button, .s-terminal .pv-days button { border-radius: 3px; }
 .legend .co2-key { display: inline-flex; gap: 2px; margin-left: auto; }
+/* 0.5: why, history, balancing */
+.tip .why { margin-top: 4px; font-size: .86em; line-height: 1.35; color: var(--pb-muted); white-space: normal; max-width: 260px; }
+.hist-days { flex-wrap: wrap; row-gap: 4px; }
+.legend i.mk { width: 8px; height: 8px; border-radius: 0; background: var(--pb-rate); transform: rotate(45deg); }
+.legend i.mk.est { border-radius: 50%; transform: none; background: transparent; border: 1.4px solid var(--pb-rate); width: 6px; height: 6px; }
+.hist-days button b { font-weight: 700; margin-left: 3px; font-variant-numeric: tabular-nums; }
+.hist-days button.on { border-color: var(--pb-accent); background: color-mix(in srgb, var(--pb-accent) 14%, transparent); }
+.hist-bill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 2px; }
+.hist-bill > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: calc(var(--pb-radius) - 4px); background: var(--pb-tile); }
+.hist-bill > div b { font-size: calc(1.05 * var(--u)); font-variant-numeric: tabular-nums; }
+.hist-bill p { grid-column: 1 / -1; margin: 2px 0 0; font-size: calc(.8 * var(--u)); }
+.inv-hold { color: var(--pb-freeze_export); }
+.inv-hold ha-icon { color: var(--pb-freeze_export) !important; }
+.bal-status { font-size: calc(.68 * var(--u)); font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 7px; border-radius: 999px; margin-left: 6px;
+  background: color-mix(in srgb, var(--pb-charge) 16%, transparent); color: var(--pb-charge); vertical-align: 1px; }
+.bal-status.holding, .bal-status.calibrating { background: color-mix(in srgb, var(--pb-freeze_export) 18%, transparent); color: var(--pb-freeze_export); }
 .legend .co2-key i { width: 12px; height: 6px; margin: 0; border-radius: 2px; vertical-align: 1px; }
 .inv-hint { display: flex; gap: 8px; align-items: flex-start; }
 .inv-hint ha-icon { --mdc-icon-size: calc(1.1 * var(--u)); color: var(--pb-muted); flex: none; }
@@ -2617,6 +2863,11 @@ ${esc(navigator.userAgent)}</pre></details>
     const st = this._st("plan");
     let raw = st && st.attributes ? st.attributes.raw : null;
     if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch (e) { raw = null; } }
+    return this._planFrom(raw);
+  }
+
+  /** Plan rows from a Predbat plan JSON: the live plan, or a past day's replay. */
+  _planFrom(raw) {
     if (!raw || !Array.isArray(raw.rows)) return { raw: raw || null, rows: [] };
     const rows = [];
     for (const r of raw.rows) {
@@ -2667,6 +2918,12 @@ ${esc(navigator.userAgent)}</pre></details>
         total: num(r.total_cost),
         carKwh: num(r.car_charging),
         iboostKwh: num(r.iboost_change),
+        reasons,
+        scenarios: r.scenarios && typeof r.scenarios === "object" ? r.scenarios : null,
+        clipped: num(r.clipped),
+        impAdj: String(r.import_rate_adjust_type || ""),
+        expAdj: String(r.export_rate_adjust_type || ""),
+        billed: num(r.billed),
       });
     }
     rows.sort((a, b) => a.t - b.t);
@@ -2757,7 +3014,8 @@ ${esc(navigator.userAgent)}</pre></details>
     const c = this._config;
     const hass = this._hass;
     if (!hass) return;
-    this.t = makeT(pickLang(hass, c));
+    this._lang = pickLang(hass, c);
+    this.t = makeT(this._lang);
     const t = this.t;
     this._dqMaybeFetch();
 
@@ -2779,6 +3037,7 @@ ${esc(navigator.userAgent)}</pre></details>
     }
     alerts += this._renderMissing(plan);
     alerts += this._renderDQNotice();
+    alerts += this._renderHealthNotice();
 
     const L = this._layout;
     const build = {
@@ -2866,7 +3125,7 @@ ${esc(navigator.userAgent)}</pre></details>
           <div class="head-title">${esc(title)}</div>
           <div class="head-sub muted">${subBits.join(" · ")}</div>
         </div>
-        ${this._renderDQChip()}
+        ${this._renderDQChip()}${this._renderHealthChip()}
         <div class="pill clickable ${live ? "live" : ""}" style="--c:${color}" data-more="${esc(this._eid("status"))}" title="${esc(txt)}">
           <span class="dot"></span><span>${esc(txt)}</span>
         </div>
@@ -2933,12 +3192,18 @@ ${esc(navigator.userAgent)}</pre></details>
     const expNow = r0?.exp ?? num(this._st("rates_export")?.state);
     const nowCat = r0 ? r0.cat : "demand";
     const nowLabel = r0 ? t(`st_${nowCat}`) + (r0.target !== null && nowCat !== "demand" ? ` ${t("target", { v: Math.round(r0.target) })}` : "") : "–";
+    const surplus = num(this._st("solar_surplus")?.state);
+    const forceExp = this._st("force_export_slot")?.state === "on" && nowCat !== "export";
+    const adjMark = (a) => (RATE_ADJ_SET.includes(a) ? "*" : "");
+    const nowSub = [`↓ ${this._rate(impNow, cur)}${adjMark(r0?.impAdj)}`, `↑ ${this._rate(expNow, cur)}${adjMark(r0?.expAdj)}`];
+    if (surplus !== null && surplus >= 0.05) nowSub.push(t("surplus_v", { v: surplus.toFixed(1) }));
+    const nowTitle = [r0 ? this._reasonText(r0).join(" ") : "", RATE_ADJ_SET.includes(r0?.impAdj) ? t("rate_adj_" + r0.impAdj) : ""].filter(Boolean).join("\n");
     const nowTile = `
-      <div class="tile" style="--c:var(--pb-${nowCat === "demand" ? "neutral" : nowCat})">
+      <div class="tile" style="--c:var(--pb-${nowCat === "demand" ? "neutral" : nowCat})" title="${esc(nowTitle)}">
         <span class="accent-bar"></span>
-        <div class="tile-label"><ha-icon icon="${STATE_ICON[nowCat]}"></ha-icon>${esc(t("now"))}${r0?.override ? ` · ${esc(t("manual"))}` : ""}</div>
+        <div class="tile-label"><ha-icon icon="${STATE_ICON[nowCat]}"></ha-icon>${esc(t("now"))}${r0?.override ? ` · ${esc(t("manual"))}` : ""}${forceExp ? ` · ${esc(t("force_export"))}` : ""}</div>
         <div class="tile-value tv-md">${esc(nowLabel)}</div>
-        <div class="tile-sub">↓ ${esc(this._rate(impNow, cur))} · ↑ ${esc(this._rate(expNow, cur))}</div>
+        <div class="tile-sub">${esc(nowSub.join(" · "))}</div>
       </div>`;
 
     // Cost
@@ -2996,7 +3261,7 @@ ${esc(navigator.userAgent)}</pre></details>
     const tiles = {
       battery: () => battery, now: () => nowTile, cost: () => costTile, saving: () => savTile,
       charge: () => winTile("charge"), export: () => winTile("export"), solar: () => this._solarTile(),
-      carbon: () => this._carbonTile(), car: () => this._carTiles(), iboost: () => this._iboostTile(),
+      carbon: () => this._carbonTile(), car: () => this._carTiles(), iboost: () => this._iboostTile(), axle: () => this._axleTile(),
     };
     const L = this._layout || activeLayout(this._config, 0);
     const html = L.tiles.filter((k) => !L.hidden_tiles.includes(k)).map((k) => tiles[k]()).join("");
@@ -3181,7 +3446,8 @@ ${esc(navigator.userAgent)}</pre></details>
       const pbEnd = num(socSt?.state);
       // where Predbat gets it from
       const manualOn = st(this._carId("car_manual_soc", i))?.state === "on";
-      const manualKwh = num(st(this._carId("car_manual_soc_kwh", i))?.state);
+      // Predbat keeps a tracked manual SoC (the last value plus what it has counted since): prefer it
+      const manualKwh = num(st(this._carId("car_soc_tracked", i))?.state) ?? num(st(this._carId("car_manual_soc_kwh", i))?.state);
       const size = this._carBatterySize(i);
 
       // the car's own sensors, if you've added them
@@ -3271,6 +3537,10 @@ ${esc(navigator.userAgent)}</pre></details>
     const t = this.t;
     const cur = this._ctx.cur;
     if (on("octopus_intelligent")) out.push(t("car_iog"));
+    const cap = this._st("octopus_cap");
+    if (cap && num(cap.attributes?.cap_minutes)) {
+      out.push(t("iog_cap", { u: Math.round(num(cap.state) || 0), p: Math.round(num(cap.attributes.planned_minutes) || 0), c: Math.round(num(cap.attributes.cap_minutes)) }));
+    }
     else if (st("car_plan_smart")) out.push(on("car_plan_smart") ? t("car_smart_on") : t("car_smart_off"));
     const mp = num(st("car_max_price")?.state);
     if (mp) out.push(t("car_max_price", { v: this._rate(mp, cur) }));
@@ -4341,14 +4611,22 @@ ${esc(navigator.userAgent)}</pre></details>
         ? `<span class="inv-b chg"><ha-icon icon="mdi:battery-arrow-up"></ha-icon>${esc(t("inv_charging", { v: kw(b) }))}</span>`
         : `<span class="inv-b dis"><ha-icon icon="mdi:battery-arrow-down"></ha-icon>${esc(t("inv_discharging", { v: kw(b) }))}</span>`;
     };
+    // Predbat's inverter balancing: which inverters it is holding back, and its overall state
+    const bal = this._st("balance");
+    const binv = Array.isArray(bal?.attributes?.inverters) ? bal.attributes.inverters : [];
+    const holdOf = (n) => binv.find((b) => num(b?.id) === n) || null;
     const items = list.map((x) => {
+      const hb = holdOf(x.n);
+      const held = hb && (hb.charge_hold || hb.discharge_hold)
+        ? `<span class="inv-hold" title="${esc(t("bal_hold_hint"))}"><ha-icon icon="mdi:scale-balance"></ha-icon>${esc(hb.charge_hold && hb.discharge_hold ? t("bal_held") : hb.charge_hold ? t("bal_charge_held") : t("bal_discharge_held"))}</span>` : "";
+      x.held = held;
       const col = x.pct === null ? "var(--pb-muted)" : x.pct < 20 ? "var(--pb-error)" : x.pct < 40 ? "var(--pb-freeze_export)" : "var(--pb-accent)";
       return `<div class="inv clickable" data-more="${esc(x.more || "")}" title="${esc(x.ids.join("\n"))}">
           <div class="inv-top"><span class="inv-name"><ha-icon icon="mdi:home-battery-outline"></ha-icon>${esc(x.name)}</span>
             <span class="inv-pct">${x.pct !== null ? Math.round(x.pct) + "%" + (x.kwh !== null ? `<small>${x.kwh.toFixed(1)}${x.cap ? ` / ${x.cap.toFixed(1)}` : ""} kWh</small>` : "")
               : x.kwh !== null ? `${x.kwh.toFixed(1)}<small>kWh</small>` : "–"}</span></div>
           <div class="meter" style="--c:${col}"><div style="width:${(x.pct ?? 0).toFixed(1)}%;background:${col}"></div></div>
-          <div class="inv-flow">${flow(x.batt)}${x.pv !== null ? `<span class="inv-pv"><ha-icon icon="mdi:solar-power"></ha-icon>${kw(x.pv)}</span>` : ""}</div>
+          <div class="inv-flow">${x.held || ""}${flow(x.batt)}${x.pv !== null ? `<span class="inv-pv"><ha-icon icon="mdi:solar-power"></ha-icon>${kw(x.pv)}</span>` : ""}</div>
         </div>`;
     }).join("");
     // Predbat's own totals for all inverters
@@ -4357,9 +4635,294 @@ ${esc(navigator.userAgent)}</pre></details>
     const total = [tp !== null ? `<ha-icon icon="mdi:solar-power"></ha-icon>${kw(tp)}` : "",
       tb !== null ? (Math.abs(tb) < 0.05 ? esc(t("inv_idle")) : `<ha-icon icon="${tb < 0 ? "mdi:battery-arrow-up" : "mdi:battery-arrow-down"}"></ha-icon>${kw(tb)}`) : ""].filter(Boolean).join(" · ");
     return `<div class="section">
-        <div class="section-head"><div class="section-title">${esc(t("inverters"))}</div>${total ? `<div class="inv-total muted clickable" data-more="${esc(this._eid("battery_power"))}">${esc(t("inv_all"))}: ${total}</div>` : ""}</div>
+        <div class="section-head"><div class="section-title">${esc(t("inverters"))}${bal && bal.attributes?.status ? ` <span class="bal-status ${esc(String(bal.attributes.status))}" title="${esc(num(bal.attributes.spread_percent) !== null ? t("bal_spread", { v: Math.round(num(bal.attributes.spread_percent)) }) : "")}">${esc(TRANSLATIONS.en["bal_" + String(bal.attributes.status)] ? t("bal_" + String(bal.attributes.status)) : String(bal.attributes.status))}</span>` : ""}</div>${total ? `<div class="inv-total muted clickable" data-more="${esc(this._eid("battery_power"))}">${esc(t("inv_all"))}: ${total}</div>` : ""}</div>
         <div class="inv-list">${items}</div>
       </div>`;
+  }
+
+  /* ---------- 0.5: why Predbat chose a slot ---------- */
+  /** The reasons Predbat gives for a plan row, as sentences in the card's language. */
+  _reasonText(row) {
+    if (!row || this._config.show_reasons === false) return [];
+    const src = row.sourceRow || row;
+    let list = Array.isArray(src.reasons) ? src.reasons : [];
+    // a split slot: its first part keeps only the "until …" reason, its second part the rest
+    if (row.sourceRow) {
+      const pre = row.t === row.sourceRow.t;
+      list = list.filter((x) => /_before_export/.test(x?.code || "") === pre);
+    }
+    const templates = this._ctx?.plan?.raw?.reason_templates || {};
+    const lang = this._lang || "en";
+    const out = [];
+    for (const x of list) {
+      const code = String(x?.code || "");
+      if (!code) continue;
+      const params = x.params && typeof x.params === "object" ? x.params : {};
+      // English comes straight from Predbat, so it always matches its own wording; other languages are ours
+      let text = null;
+      if (lang === "en" && typeof templates[code] === "string") text = templates[code];
+      else if (TRANSLATIONS[lang] && TRANSLATIONS[lang]["why_" + code]) text = TRANSLATIONS[lang]["why_" + code];
+      else if (typeof templates[code] === "string") text = templates[code];
+      else if (TRANSLATIONS.en["why_" + code]) text = TRANSLATIONS.en["why_" + code];
+      if (!text) continue;
+      out.push(String(text).replace(/\{(\w+)\}/g, (m, k) => (params[k] === undefined || params[k] === null ? "" : String(params[k]))));
+    }
+    return out;
+  }
+
+  /* ---------- 0.5: control health ---------- */
+  /** When something happened: Predbat stores times as epoch seconds or ISO text. */
+  _tsOf(v) {
+    if (v === null || v === undefined || v === "") return null;
+    const n = typeof v === "number" ? v : /^\s*-?\d+(\.\d+)?\s*$/.test(String(v)) ? Number(v) : null;
+    if (n !== null && Number.isFinite(n)) return n < 1e12 ? n * 1000 : n;
+    const d = parseTime(v);
+    return d ? d.getTime() : null;
+  }
+
+  /** Control failures (commands the inverter didn't follow) and conflicts (settings changed outside Predbat), last 24 h. */
+  _health() {
+    if (this._config.show_health === false) return null;
+    const f = this._st("control_failures"), c = this._st("control_conflicts");
+    if (!f && !c) return null;
+    const since = Date.now() - 24 * 3600e3;
+    const fe = (Array.isArray(f?.attributes?.events) ? f.attributes.events : [])
+      .map((e) => ({ ...e, ts: this._tsOf(e.at) })).filter((e) => e.ts && e.ts >= since);
+    const ce = (Array.isArray(c?.attributes?.events) ? c.attributes.events : [])
+      .map((e) => ({ ...e, ts: this._tsOf(e.at) })).filter((e) => e.ts && e.ts >= since);
+    const nf = num(f?.state) ?? fe.length, nc = num(c?.state) ?? ce.length;
+    if (!nf && !nc) return null;
+    return { nf: Math.max(0, Math.round(nf)), nc: Math.max(0, Math.round(nc)), fe, ce };
+  }
+
+  _renderHealthChip() {
+    const h = this._health();
+    if (!h) return "";
+    const t = this.t;
+    const n = h.nf + h.nc;
+    const title = t("health_summary", { n });
+    return `<button class="dq-chip ${h.nf ? "bad" : ""}" data-action="health" title="${esc(title)}" aria-label="${esc(title)}">
+        <ha-icon icon="mdi:battery-alert"></ha-icon><span class="dq-chip-text">${esc(t("health_chip"))}</span><b>${n}</b>
+      </button>`;
+  }
+
+  _renderHealthNotice() {
+    const h = this._health();
+    if (!h) return "";
+    const t = this.t;
+    const kw = (w) => { const v = num(w); return v === null ? "–" : `${(v / 1000).toFixed(v >= 10000 || v <= -10000 ? 0 : 1)} kW`; };
+    const when = (ts) => `${this._dayWord(ts)} ${this._hm(ts)}`;
+    const names = this._inverters ? this._inverters() : [];
+    const invName = (id) => {
+      const i = num(id);
+      const x = i !== null ? names[i] : null;
+      return x ? x.name : i !== null ? t("inverter_n", { n: i + 1 }) : String(id ?? "");
+    };
+    const bits = [];
+    if (h.nf) bits.push(t("health_failures", { n: h.nf }));
+    if (h.nc) bits.push(t("health_conflicts", { n: h.nc }));
+    const items = [
+      ...h.fe.map((e) => ({ ts: e.ts, kind: "fail", html: `<b>${esc(when(e.ts))}</b> · ${esc(invName(e.inverter))} · ${esc(TRANSLATIONS.en["health_mode_" + String(e.mode || "").toLowerCase().replace(/\s+/g, "_")] ? t("health_mode_" + String(e.mode || "").toLowerCase().replace(/\s+/g, "_")) : String(e.mode || ""))}: ${esc(t("health_asked", { a: kw(e.requested_w), m: kw(e.measured_w) }))}${num(e.failed_minutes) ? ` · ${Math.round(num(e.failed_minutes))} min` : ""}` })),
+      ...h.ce.map((e) => ({ ts: e.ts, kind: "conflict", html: `<b>${esc(when(e.ts))}</b> · ${esc(String(e.control || e.entity_id || ""))}: ${esc(t("health_changed", { a: String(e.we_set ?? "–"), b: String(e.now_reads ?? "–") }))}` })),
+    ].sort((a, b) => b.ts - a.ts);
+    const list = items.slice(0, 6).map((x) => `<li><i style="--c:var(--pb-${x.kind === "fail" ? "error" : "freeze_export"})"></i><span>${x.html}</span></li>`).join("");
+    const more = items.length > 6 ? `<div class="muted">${esc(t("dq_more", { n: items.length - 6 }))}</div>` : "";
+    const hints = [h.nf ? `<p class="dq-hint"><i style="--c:var(--pb-error)"></i>${esc(t("health_hint_fail"))}</p>` : "",
+      h.nc ? `<p class="dq-hint"><i style="--c:var(--pb-freeze_export)"></i>${esc(t("health_hint_conflict"))}</p>` : ""].join("");
+    return `<details class="warn dq health ${h.nf ? "bad" : ""}" ${this._healthOpen ? "open" : ""}>
+        <summary><ha-icon icon="mdi:battery-alert"></ha-icon><span><b>${esc(t("health_summary", { n: h.nf + h.nc }))}</b>${bits.length ? " · " + esc(bits.join(" · ")) : ""}</span></summary>
+        ${list ? `<ul class="dq-list">${list}</ul>` : ""}${more}${hints}
+      </details>`;
+  }
+
+  /* ---------- 0.5: Axle VPP ---------- */
+  _axleTile() {
+    const st = this._st("axle_event");
+    if (!st) return "";
+    const t = this.t;
+    const now = Date.now();
+    const list = Array.isArray(st.attributes?.event_current) ? st.attributes.event_current : [];
+    const ev = list.map((e) => ({ s: this._tsOf(e?.start_time), e: this._tsOf(e?.end_time), dir: String(e?.import_export || "").toLowerCase(), p: num(e?.pence_per_kwh) }))
+      .filter((e) => e.s && e.e && e.e > now).sort((a, b) => a.s - b.s)[0];
+    if (!ev) return "";
+    const active = ev.s <= now;
+    const cur = this._ctx.cur;
+    const sub = [active ? t("now") : this._dayWord(ev.s), ev.dir === "import" ? t("axle_import") : t("axle_export"), ev.p !== null ? this._rate(ev.p, cur) : ""].filter(Boolean).join(" · ");
+    return `<div class="tile clickable" style="--c:var(--pb-${ev.dir === "import" ? "charge" : "export"})" data-more="${esc(this._eid("axle_event"))}">
+        <span class="accent-bar"></span>
+        <div class="tile-label"><ha-icon icon="mdi:transmission-tower"></ha-icon>${esc(t("axle_tile"))}${active ? ` · <b>${esc(t("axle_live"))}</b>` : ""}</div>
+        <div class="tile-value tv-md">${esc(this._hm(ev.s))}–${esc(this._hm(ev.e))}</div>
+        <div class="tile-sub">${esc(sub)}</div>
+      </div>`;
+  }
+
+  /* ---------- 0.5: history ---------- */
+  /** Past days: Predbat's replayed plan (yesterday, then plan_history) and the supplier's bill (sensor.predbat_billing). */
+  _historyDays() {
+    const key = ["cost_yesterday", "plan_history", "billing"].map((k) => this._st(k)?.last_updated || "-").join("|");
+    if (this._histCache && this._histCache.key === key) return this._histCache.days;
+    const parse = (v) => { if (typeof v === "string") { try { return JSON.parse(v); } catch (e) { return null; } } return v && typeof v === "object" ? v : null; };
+    const dateOf = (tm) => { const d = new Date(tm); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+    const map = new Map();
+    const add = (date, patch) => { if (!date) return; map.set(date, { date, plan: null, summary: null, bill: null, ...(map.get(date) || {}), ...patch }); };
+    const addPlan = (json, date) => {
+      const raw = parse(json);
+      if (!raw || !Array.isArray(raw.rows) || !raw.rows.length) return;
+      const plan = this._planFrom(raw);
+      if (!plan.rows.length) return;
+      const d = date || dateOf(plan.rows[Math.floor(plan.rows.length / 2)].t);
+      add(d, { plan, summary: raw.billing_summary && typeof raw.billing_summary === "object" ? raw.billing_summary : null });
+    };
+    addPlan(this._st("cost_yesterday")?.attributes?.json, null);
+    const ph = parse(this._st("plan_history")?.attributes?.days);
+    if (ph) for (const [d, json] of Object.entries(ph)) addPlan(json, /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
+    const bd = parse(this._st("billing")?.attributes?.days);
+    const today = dateOf(Date.now());
+    if (bd) for (const [d, s] of Object.entries(bd)) if (d < today && s && typeof s === "object") add(d, { bill: s });
+    const days = [...map.values()].filter((x) => x.date < today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
+    this._histCache = { key, days };
+    return days;
+  }
+
+  _historyShown() {
+    const f = this._flag(this._config.show_history);
+    if (f === false) return false;
+    return f === true || this._historyDays().length > 0;
+  }
+
+  /** One day's money: Predbat's cost, the bill, and the difference, in pence. */
+  _histMoney(d) {
+    const s = d.summary, b = d.bill;
+    const p = (v) => (num(v) === null ? null : num(v) * 100); // billing_summary is in pounds
+    const predbat = s ? p(s.predbat_cost) : (d.plan ? this._histPlanCost(d.plan) : null);
+    let billed = s ? p(s.billed_cost) : null;
+    if (billed === null && b && b.complete) {
+      const imp = num(b.import_cost), exp = num(b.export_cost);
+      // like Predbat's own bill figure: energy only, standing charge left out
+      billed = imp === null ? null : imp - (exp || 0);
+    }
+    const diff = s && num(s.diff) !== null ? p(s.diff) : predbat !== null && billed !== null ? billed - predbat : null;
+    return { predbat, billed, diff, credits: s ? p(s.credits) : num(b?.credits), axle: s ? p(s.axle) : null,
+      savingPts: s ? num(s.saving_points) : null, complete: b ? !!b.complete : !!s, supplier: s?.supplier || this._st("billing")?.attributes?.supplier || "" };
+  }
+
+  /** Predbat's cost for a replayed day: its last row's running total, in pence. */
+  _histPlanCost(plan) {
+    const rows = plan.rows;
+    if (!rows.length) return null;
+    const last = rows[rows.length - 1];
+    if (last.total !== null && last.cost !== null) return (last.total + last.cost) * 100;
+    const sum = rows.reduce((a, r) => a + (r.cost || 0), 0);
+    return rows.some((r) => r.cost !== null) ? sum * 100 : null;
+  }
+
+  _chartHistory(W) {
+    const t = this.t;
+    const cur = this._ctx.cur;
+    const days = this._historyDays();
+    if (!days.length) return { empty: t("hist_none") };
+    let sel = days.findIndex((d) => d.date === this._histDay);
+    if (sel < 0) sel = 0;
+    const d = days[sel];
+    const money = (v) => (v === null ? "–" : this._money(v, cur));
+    const dayLabel = (x) => {
+      const dt = new Date(x.date + "T12:00:00");
+      const ago = Math.round((new Date().setHours(12, 0, 0, 0) - dt.getTime()) / 86400e3);
+      return ago === 1 ? t("yesterday") : this._timeFmt({ weekday: "short", day: "numeric" }).format(dt);
+    };
+    // the week: one chip per day with its bill (or Predbat's cost when the bill isn't in yet)
+    const chips = `<span class="pv-days hist-days">${days.map((x) => {
+      const m = this._histMoney(x);
+      const v = m.billed ?? m.predbat;
+      return `<button data-hday="${x.date}" class="${x === d ? "on" : ""}" title="${esc(m.billed !== null ? t("hist_billed") : t("hist_predbat"))}">${esc(dayLabel(x))}${v !== null ? ` <b>${esc(money(v))}</b>` : ""}</button>`;
+    }).join("")}</span>`;
+    const m = this._histMoney(d);
+    const stats = [];
+    if (m.predbat !== null) stats.push(`<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t("hist_predbat"))} <b>${esc(money(m.predbat))}</b></span>`);
+    if (m.billed !== null) stats.push(`<span>${esc(m.supplier ? t("hist_billed_by", { v: m.supplier }) : t("hist_billed"))} <b>${esc(money(m.billed))}</b>${m.diff !== null && Math.abs(m.diff) >= 0.5 ? ` <span class="${m.diff > 0 ? "neg" : "pos"}">(${m.diff > 0 ? "+" : ""}${esc(money(m.diff))})</span>` : ""}</span>`);
+    else if (d.bill && !d.bill.complete) stats.push(`<span class="muted">${esc(t("hist_bill_pending"))}</span>`);
+    if (m.credits) stats.push(`<span>${esc(t("hist_credits"))} <b>${esc(money(m.credits))}</b></span>`);
+    if (m.axle) stats.push(`<span>${esc(t("axle_tile"))} <b>${esc(money(m.axle))}</b></span>`);
+    if (m.savingPts) stats.push(`<span>${esc(t("hist_saving", { n: Math.round(m.savingPts) }))}</span>`);
+    // the whole week, where both figures are known
+    let wb = 0, wp = 0, wn = 0;
+    for (const x of days) { const mm = this._histMoney(x); if (mm.billed !== null && mm.predbat !== null) { wb += mm.billed; wp += mm.predbat; wn++; } }
+    if (wn > 1) stats.push(`<span class="muted">${esc(t("hist_week", { n: wn, b: money(wb), p: money(wp) }))}</span>`);
+
+    if (!d.plan) {
+      // only the bill for this day: show it as figures
+      const b = d.bill || {};
+      const kwh = (v) => (num(v) === null ? "–" : `${num(v).toFixed(1)} kWh`);
+      const html = `<div class="hist-bill">
+          <div><span class="muted">${esc(t("import"))}</span><b>${esc(kwh(b.import_kwh))}</b><span>${esc(money(num(b.import_cost)))}</span></div>
+          <div><span class="muted">${esc(t("export"))}</span><b>${esc(kwh(b.export_kwh))}</b><span>${esc(money(num(b.export_cost)))}</span></div>
+          <div><span class="muted">${esc(t("hist_standing"))}</span><b></b><span>${esc(money(num(b.standing)))}</span></div>
+          <p class="muted">${esc(t("hist_no_plan"))}</p></div>`;
+      return { H: 0, html, legend: chips + stats.join(""), wire: (el) => this._wireHistDays() };
+    }
+
+    const rows = d.plan.rows;
+    const H = Math.round(180 + (this._scale() - 1) * 45);
+    const start = new Date(d.date + "T00:00:00").getTime();
+    const end = new Date(start); end.setDate(end.getDate() + 1);
+    const f = this._frame(W, H, { padL: 34, padR: 40, from: start, to: end.getTime() });
+    const { X, padL, padT, iw, ih } = f;
+    const Y = (p) => padT + (1 - Math.max(0, Math.min(100, p)) / 100) * ih;
+    const rates = rows.filter((r) => r.imp !== null).map((r) => r.imp);
+    const rMin = Math.min(0, ...rates), rMax = Math.max(1, ...rates) * 1.1;
+    const YR = (r) => padT + (1 - (r - rMin) / (rMax - rMin)) * ih;
+    const parts = [];
+    this._planBands(f, parts, 0.16, rows);
+    for (const g of [0, 25, 50, 75, 100]) {
+      parts.push(`<line class="grid" x1="${padL}" x2="${padL + iw}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" ${g === 0 || g === 100 ? "" : 'stroke-dasharray="2 4"'}/>`);
+      if (g % 50 === 0) parts.push(`<text class="axis" x="${padL - 6}" y="${(Y(g) + 4).toFixed(1)}" text-anchor="end">${g}%</text>`);
+    }
+    this._xAxis(f, parts);
+    if (rates.length) {
+      let p = "";
+      for (const r of rows) {
+        if (r.imp === null) continue;
+        const y = YR(r.imp).toFixed(1);
+        p += p ? `V${y}H${X(r.end).toFixed(1)}` : `M${X(r.t).toFixed(1)},${y}H${X(r.end).toFixed(1)}`;
+      }
+      parts.push(`<path d="${p}" fill="none" stroke="var(--pb-rate)" stroke-width="1.4" opacity=".75" class="l-rate"/>`);
+      for (const r of [rMax / 1.1, (rMax / 1.1 + rMin) / 2, rMin]) {
+        parts.push(`<text class="axis" x="${padL + iw + 5}" y="${(YR(r) + 4).toFixed(1)}" style="fill:var(--pb-rate)">${esc(Math.round(r) + cur.minor)}</text>`);
+      }
+    }
+    const pts = rows.filter((r) => r.soc !== null);
+    if (pts.length > 1) {
+      const line = pts.map((r, i) => `${i ? "L" : "M"}${X(r.t).toFixed(1)},${Y(r.soc).toFixed(1)}`).join("");
+      parts.push(`<defs><linearGradient id="phg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pb-accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--pb-accent)" stop-opacity="0"/></linearGradient></defs>`);
+      parts.push(`<path d="${line}L${X(pts[pts.length - 1].t).toFixed(1)},${Y(0)}L${X(pts[0].t).toFixed(1)},${Y(0)}Z" fill="url(#phg)"/>`);
+      parts.push(`<path d="${line}" fill="none" stroke="var(--pb-accent)" stroke-width="2" stroke-linejoin="round" class="l-best"/>`);
+    }
+    parts.push(this._hoverParts(f));
+    const legend = chips + stats.join("") +
+      `<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t("hist_soc"))}</span>` +
+      (rates.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "");
+    const hover = {
+      f,
+      pick: (tm) => {
+        const r = rows.find((x) => x.t <= tm && x.end > tm) || (tm < rows[0].t ? rows[0] : rows[rows.length - 1]);
+        const lines = [`<div><b>${esc(dayLabel(d))} ${esc(this._hm(r.t))}–${esc(this._hm(r.end))}</b></div>`];
+        if (r.soc !== null) lines.push(`<div class="row"><span>${esc(t("hist_soc"))}</span><b>${Math.round(r.soc)}%</b></div>`);
+        if (r.imp !== null) lines.push(`<div class="row"><span>${esc(t("import"))}</span><span>${esc(this._rate(r.imp, cur))}</span></div>`);
+        if (r.cost !== null) lines.push(`<div class="row"><span>${esc(t("hist_predbat"))}</span><span>${esc(money(r.cost * 100))}</span></div>`);
+        if (r.billed !== null) lines.push(`<div class="row"><span>${esc(t("hist_billed"))}</span><b>${esc(money(r.billed * 100))}</b></div>`);
+        lines.push(this._tipState(r));
+        return { x: X((Math.max(r.t, f.now) + Math.min(r.end, f.horizon)) / 2), y: Y(r.soc ?? 0), html: lines.join(""), color: "var(--pb-accent)" };
+      },
+    };
+    return { H, svg: parts.join(""), legend, wire: (el) => { this._wireHover(el, hover); this._wireHistDays(); } };
+  }
+
+  _wireHistDays() {
+    const lg = this.shadowRoot.querySelector('.legend[data-legend="history"]');
+    lg?.querySelectorAll("[data-hday]").forEach((b) => b.addEventListener("click", () => {
+      this._histDay = b.getAttribute("data-hday");
+      this._drawCharts(true);
+    }));
   }
 
   /* ---------- charts ---------- */
@@ -4377,6 +4940,7 @@ ${esc(navigator.userAgent)}</pre></details>
     if (this._hass && this._solarShown()) out.push("solar");
     if (this._hass && this._carbonShown()) out.push("carbon");
     if (c.show_car_chart !== false && this._hass && this._carShown()) out.push("car");
+    if (this._hass && this._historyShown()) out.push("history");
     if (this._dqEnabled()) out.push("data");
     const L = this._layout || activeLayout(c, 0);
     return L.charts.filter((k) => out.includes(k) && !L.hidden_charts.includes(k));
@@ -4384,7 +4948,7 @@ ${esc(navigator.userAgent)}</pre></details>
 
   _chartTitle(k) {
     return { battery: this.t("forecast"), grid: this.t("grid_chart"), rates: this.t("rates_chart"), solar: this.t("solar_chart"),
-      carbon: this.t("carbon_chart"), car: this.t("car_chart"), data: this.t("dq_title") }[k];
+      carbon: this.t("carbon_chart"), car: this.t("car_chart"), history: this.t("history_chart"), data: this.t("dq_title") }[k];
   }
 
   _chartBox(k) {
@@ -4415,11 +4979,11 @@ ${esc(navigator.userAgent)}</pre></details>
   _drawCharts(force) {
     if (!this._ctx) return;
     const keys = ["soc_best", "soc_base", "rates", "rates_export", "export_energy", "import_energy", "plan", "car_slot", "car_soc",
-      "pv_today", "pv_tomorrow", "pv_d2", "pv_d3", "carbon_intensity", "carbon_best", "carbon_today"];
+      "pv_today", "pv_tomorrow", "pv_d2", "pv_d3", "carbon_intensity", "carbon_best", "carbon_today", "billing", "plan_history", "cost_yesterday"];
     const own = CAR_OWN_KEYS.map((k) => this._carOwn(k, 0)).filter(Boolean).map((id) => this._hass.states[id]?.state).join(",");
     const solcast = SOLCAST_DAYS.map((id) => this._hass.states[id]?.last_updated || "-").join(",");
     const sig = keys.map((k) => this._st(k)?.last_updated || "-").join("|") +
-      `|${this._chartWidth}|${Math.floor(Date.now() / 60000)}|${this._tab}|${this._scale()}|rates${this._config.show_rates}|exportRates${this._config.show_export_rate}|dq${this._dqVer || 0}|${own}|${solcast}|${this._pvDay || 0}|pa${this._pvActVer || 0}`;
+      `|${this._chartWidth}|${Math.floor(Date.now() / 60000)}|${this._tab}|${this._scale()}|rates${this._config.show_rates}|exportRates${this._config.show_export_rate}|dq${this._dqVer || 0}|${own}|${solcast}|${this._pvDay || 0}|pa${this._pvActVer || 0}|h${this._histDay || ""}`;
     if (!force && sig === this._chartSig) return;
     this._chartSig = sig;
     this.shadowRoot.querySelectorAll(".chart[data-chart]").forEach((el) => {
@@ -4428,7 +4992,7 @@ ${esc(navigator.userAgent)}</pre></details>
       const host = el.querySelector(".svg-host");
       const legendEl = this.shadowRoot.querySelector(`.legend[data-legend="${key}"]`);
       const fn = { battery: this._chartBattery, grid: this._chartGrid, rates: this._chartRates, solar: this._chartSolar,
-        carbon: this._chartCarbon, car: this._chartCar, data: this._chartDQ }[key];
+        carbon: this._chartCarbon, car: this._chartCar, history: this._chartHistory, data: this._chartDQ }[key];
       if (!fn) return;
       const res = fn.call(this, W);
       if (res.empty) {
@@ -4436,7 +5000,7 @@ ${esc(navigator.userAgent)}</pre></details>
         if (legendEl) legendEl.innerHTML = "";
         return;
       }
-      host.innerHTML = `<svg width="${W}" height="${res.H}" viewBox="0 0 ${W} ${res.H}">${res.svg}</svg>`;
+      host.innerHTML = res.html !== undefined ? res.html : `<svg width="${W}" height="${res.H}" viewBox="0 0 ${W} ${res.H}">${res.svg}</svg>`;
       if (legendEl) legendEl.innerHTML = res.legend || "";
       if (res.wire) res.wire(el); else this._wireHover(el, res.hover);
     });
@@ -4471,7 +5035,7 @@ ${esc(navigator.userAgent)}</pre></details>
     }
   }
 
-  _planBands(f, parts, opacity = 0.16) {
+  _planBands(f, parts, opacity = 0.16, rows = null) {
     const hatchId = `pb-mixed-${this._hatchId = (this._hatchId || 0) + 1}`;
     parts.push(`<defs>
       <pattern id="${hatchId}" width="12" height="12"
@@ -4481,7 +5045,7 @@ ${esc(navigator.userAgent)}</pre></details>
       </pattern>
     </defs>`);
 
-    for (const r of this._stateRows()) {
+    for (const r of rows || this._stateRows()) {
       if (r.cat === "demand") continue;
       const x1 = f.X(r.t), x2 = f.X(r.end);
       if (x2 - x1 < 0.5) continue;
@@ -4528,7 +5092,8 @@ ${esc(navigator.userAgent)}</pre></details>
   _tipState(row) {
     if (!row) return "";
     const t = this.t;
-    return `<div class="row"><span class="tag"><i style="--c:var(--pb-${row.cat === "demand" ? "neutral" : row.cat})"></i>${esc(row.mixedChargeExport ? t("st_mixed_charge_export") : row.holdForCar ? t("st_hold_for_car") : t("st_" + row.cat))}</span><span>${!row.mixedChargeExport && row.target !== null && row.cat !== "demand" ? Math.round(row.target) + "%" : ""}</span></div>`;
+    const why = this._reasonText(row).slice(0, 2).map((w) => `<div class="why">${esc(w)}</div>`).join("");
+    return `<div class="row"><span class="tag"><i style="--c:var(--pb-${row.cat === "demand" ? "neutral" : row.cat})"></i>${esc(row.mixedChargeExport ? t("st_mixed_charge_export") : row.holdForCar ? t("st_hold_for_car") : t("st_" + row.cat))}</span><span>${!row.mixedChargeExport && row.target !== null && row.cat !== "demand" ? Math.round(row.target) + "%" : ""}</span></div>${why}`;
   }
 
   /* Battery SoC forecast */
@@ -4589,6 +5154,19 @@ ${esc(navigator.userAgent)}</pre></details>
       const d = base.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(toPct(p[1])).toFixed(1)}`).join("");
       parts.push(`<path d="${d}" fill="none" stroke="var(--pb-muted)" stroke-width="1.4" stroke-dasharray="5 4" opacity=".8" class="l-base"/>`);
     }
+    // PV10 / PV90: where the battery would be with poor or good solar (and higher or lower use)
+    const scen = c.show_scenarios !== false ? this._ctx.rows.filter((r) => r.t >= now - 30 * 60e3 && r.t <= horizon && r.soc !== null) : [];
+    const hasScen = scen.some((r) => r.scenarios);
+    if (hasScen) {
+      const lo = [], hi = [];
+      for (const r of scen) {
+        const v = [r.soc, num(r.scenarios?.["10"]?.[0]), num(r.scenarios?.["90"]?.[0])].filter((x) => x !== null);
+        const x = X(Math.max(r.t, now)).toFixed(1);
+        lo.push(`${x},${Y(Math.min(...v)).toFixed(1)}`);
+        hi.push(`${x},${Y(Math.max(...v)).toFixed(1)}`);
+      }
+      parts.push(`<path d="M${hi.join("L")}L${lo.reverse().join("L")}Z" fill="var(--pb-accent)" opacity=".14" class="l-scen"/>`);
+    }
     const line = best.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(toPct(p[1])).toFixed(1)}`).join("");
     const area = `${line}L${X(best[best.length - 1][0]).toFixed(1)},${Y(0)}L${X(best[0][0]).toFixed(1)},${Y(0)}Z`;
     parts.push(`<defs><linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1">
@@ -4607,6 +5185,7 @@ ${esc(navigator.userAgent)}</pre></details>
       base.length ? `<span><i class="dash" style="--c:var(--pb-muted)"></i>${esc(t("base"))}</span>` : "",
       rates.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "",
       exportRates.length ? `<span><i class="line" style="--c:var(--pb-export)"></i>${esc(t("export_rate"))}</span>` : "",
+      hasScen ? `<span><i style="--c:color-mix(in srgb, var(--pb-accent) 25%, transparent)"></i>${esc(t("scen_band"))}</span>` : "",
       `<span><i style="--c:color-mix(in srgb, var(--pb-charge) 45%, transparent)"></i>${esc(t("st_charge"))}</span>`,
       `<span><i style="--c:color-mix(in srgb, var(--pb-export) 45%, transparent)"></i>${esc(t("st_export"))}</span>`,
     ].join("");
@@ -4626,7 +5205,12 @@ ${esc(navigator.userAgent)}</pre></details>
         if (bs) lines.push(`<div class="row muted"><span>${esc(t("base"))}</span><span>${Math.round(toPct(bs[1]))}%</span></div>`);
         if (rate !== null) lines.push(`<div class="row"><span>${esc(t("import"))}</span><span>${esc(this._rate(rate, cur))}</span></div>`);
         if (exportRate !== null) lines.push(`<div class="row"><span>${esc(t("export_rate"))}</span><span>${esc(this._rate(exportRate, cur))}</span></div>`);
-        lines.push(this._tipState(this._rowAt(b[0])));
+        const row = this._rowAt(b[0]);
+        const sc = hasScen ? (row?.sourceRow || row)?.scenarios : null;
+        if (sc && (sc["10"] || sc["90"])) {
+          lines.push(`<div class="row muted"><span>${esc(t("scen_low"))} / ${esc(t("scen_high"))}</span><span>${sc["10"] ? Math.round(num(sc["10"][0])) + "%" : "–"} / ${sc["90"] ? Math.round(num(sc["90"][0])) + "%" : "–"}</span></div>`);
+        }
+        lines.push(this._tipState(row));
         return { x: X(b[0]), y: Y(toPct(b[1])), html: lines.join(""), color: "var(--pb-accent)" };
       },
     };
@@ -4667,6 +5251,7 @@ ${esc(navigator.userAgent)}</pre></details>
         load: r && r.load !== null ? Math.max(0, r.load * part) : null,
         load10: r && r.load10 !== null ? Math.max(0, r.load10 * part) : null,
         pv: r && r.pv !== null ? Math.max(0, r.pv * part) : null,
+        clipped: r && r.clipped ? Math.max(0, r.clipped * part) : 0,
       };
     });
     const maxV = Math.max(0.1, ...data.map((d) => Math.max(d.exp, d.imp, showLoad ? d.load || 0 : 0, showPv ? d.pv || 0 : 0))) * 1.1;
@@ -4700,8 +5285,8 @@ ${esc(navigator.userAgent)}</pre></details>
       }
       return d;
     };
-    let tl = 0, tp = 0;
-    for (const d of data) { tl += d.load || 0; tp += d.pv || 0; }
+    let tl = 0, tp = 0, tc = 0;
+    for (const d of data) { tl += d.load || 0; tp += d.pv || 0; tc += d.clipped || 0; }
     if (showPv) parts.push(`<path d="${stepLine((x) => x.pv, 1)}" fill="none" stroke="var(--pb-pv)" stroke-width="1.8" stroke-linejoin="round" class="l-pv"/>`);
     if (showLoad) parts.push(`<path d="${stepLine((x) => x.load, -1)}" fill="none" stroke="var(--pb-load)" stroke-width="1.8" stroke-linejoin="round" class="l-load"/>`);
     parts.push(this._hoverParts(f));
@@ -4710,6 +5295,7 @@ ${esc(navigator.userAgent)}</pre></details>
       `<span><i style="--c:var(--pb-import)"></i>${esc(t("import"))} <b>${ti.toFixed(1)} kWh</b></span>`,
       showPv ? `<span><i class="line" style="--c:var(--pb-pv)"></i>${esc(t("solar"))} <b>${tp.toFixed(1)} kWh</b></span>` : "",
       showLoad ? `<span><i class="line" style="--c:var(--pb-load)"></i>${esc(t("house_load"))} <b>${tl.toFixed(1)} kWh</b></span>` : "",
+      tc >= 0.05 ? `<span title="${esc(t("clipped_hint"))}"><i style="--c:var(--pb-error)"></i>${esc(t("clipped"))} <b>${tc.toFixed(1)} kWh</b></span>` : "",
     ].join("");
     const hover = {
       f,
@@ -4722,6 +5308,7 @@ ${esc(navigator.userAgent)}</pre></details>
           `<div class="row"><span>${esc(t("import"))}</span><b>${d.imp.toFixed(2)} kWh</b></div>`,
         ];
         if (showPv && d.pv !== null) lines.push(`<div class="row"><span>${esc(t("solar"))}</span><b>${d.pv.toFixed(2)} kWh</b></div>`);
+        if (d.clipped >= 0.005) lines.push(`<div class="row"><span>${esc(t("clipped"))}</span><span>${d.clipped.toFixed(2)} kWh</span></div>`);
         if (showLoad && d.load !== null) {
           lines.push(`<div class="row"><span>${esc(t("house_load"))}</span><b>${d.load.toFixed(2)} kWh</b></div>`);
           if (d.load10 !== null && d.load10 > d.load + 0.005) lines.push(`<div class="row muted"><span>${esc(t("load_high"))}</span><span>${d.load10.toFixed(2)} kWh</span></div>`);
@@ -4767,10 +5354,27 @@ ${esc(navigator.userAgent)}</pre></details>
       parts.push(`<path d="${d}" fill="none" stroke="var(--pb-rate)" stroke-width="2" class="l-rate"/>`);
     }
     if (exp.length) parts.push(`<path d="${this._stepPath(f, exp, Y)}" fill="none" stroke="var(--pb-export)" stroke-width="2" class="l-exp"/>`);
+    // rates that aren't the tariff's own: set by hand, a saving session, or Predbat's estimate of a future Agile rate
+    const adjRows = this._ctx.rows.filter((r) => r.end > f.now && r.t < f.horizon);
+    let anyAdj = false, anyEst = false;
+    for (const r of adjRows) {
+      for (const [a, v, col] of [[r.impAdj, r.imp, "var(--pb-rate)"], [r.expAdj, r.exp, "var(--pb-export)"]]) {
+        if (!a || v === null) continue;
+        const est = RATE_EST_SET.includes(a);
+        if (!est && !RATE_ADJ_SET.includes(a)) continue;
+        if (est) anyEst = true; else anyAdj = true;
+        const x = (f.X(Math.max(r.t, f.now)) + f.X(Math.min(r.end, f.horizon))) / 2;
+        parts.push(est
+          ? `<circle cx="${x.toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="var(--card-background-color,#fff)" stroke="${col}" stroke-width="1.3" class="m-est"/>`
+          : `<path d="M${x.toFixed(1)},${(Y(v) - 4.5).toFixed(1)}l4,4.5l-4,4.5l-4,-4.5z" fill="${col}" stroke="var(--card-background-color,#fff)" stroke-width="1" class="m-adj"/>`);
+      }
+    }
     parts.push(this._hoverParts(f, "var(--pb-rate)"));
     const legend = [
       imp.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "",
       exp.length ? `<span><i class="line" style="--c:var(--pb-export)"></i>${esc(t("export_rate"))}</span>` : "",
+      anyAdj ? `<span><i class="mk adj"></i>${esc(t("rate_adj_legend"))}</span>` : "",
+      anyEst ? `<span><i class="mk est"></i>${esc(t("rate_adj_est"))}</span>` : "",
       `<span><i style="--c:color-mix(in srgb, var(--pb-charge) 45%, transparent)"></i>${esc(t("st_charge"))}</span>`,
       `<span><i style="--c:color-mix(in srgb, var(--pb-export) 45%, transparent)"></i>${esc(t("st_export"))}</span>`,
     ].join("");
@@ -4781,7 +5385,11 @@ ${esc(navigator.userAgent)}</pre></details>
         const lines = [this._tipHead(tm)];
         if (ri !== null) lines.push(`<div class="row"><span>${esc(t("rate"))}</span><b>${esc(this._rate(ri, cur))}</b></div>`);
         if (re !== null) lines.push(`<div class="row"><span>${esc(t("export_rate"))}</span><b>${esc(this._rate(re, cur))}</b></div>`);
-        lines.push(this._tipState(this._rowAt(tm)));
+        const ar = this._rowAt(tm);
+        for (const a of [ar?.impAdj, ar?.expAdj]) {
+          if (a && (RATE_ADJ_SET.includes(a) || RATE_EST_SET.includes(a))) lines.push(`<div class="row muted"><span>${esc(t("rate_adj_" + (RATE_EST_SET.includes(a) ? "est" : a)))}</span><span></span></div>`);
+        }
+        lines.push(this._tipState(ar));
         return { x: f.X(tm), y: ri !== null ? Y(ri) : null, html: lines.join(""), color: "var(--pb-rate)" };
       },
     };
@@ -4955,7 +5563,8 @@ ${esc(navigator.userAgent)}</pre></details>
         const what = g.mixed ? t("st_mixed_charge_export_action") : g.holdForCar ? t("st_hold_for_car") : t("st_" + g.cat) + (g.target !== null && !/hold/.test(g.cat) ? " " + t("target", { v: Math.round(g.target) }) : "");
         const dur = Math.round((g.e - g.s) / 60000);
         const durTxt = dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? " " + (dur % 60) + "m" : ""}` : `${dur}m`;
-        return `<div class="action" style="--c:var(--pb-${g.cat})">
+        const why = this._reasonText(g.rows[0]).join(" ");
+        return `<div class="action" style="--c:var(--pb-${g.cat})"${why ? ` title="${esc(why)}"` : ""}>
             <div class="ico"><ha-icon icon="${g.mixed ? "mdi:battery-sync" : STATE_ICON[g.cat]}"></ha-icon></div>
             <div style="min-width:0">
               <div class="what">${esc(what)}${g.override ? ` <span class="muted" style="font-weight:500">· ${esc(t("manual"))}</span>` : ""}</div>
@@ -5015,12 +5624,23 @@ ${esc(navigator.userAgent)}</pre></details>
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         this._dqOpen = !this._dqOpen;
-        const d = this.shadowRoot.querySelector("details.dq");
+        const d = this.shadowRoot.querySelector("details.dq:not(.health)");
         if (d) { d.open = this._dqOpen; if (this._dqOpen) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
       });
     });
-    root.querySelectorAll("details.dq").forEach((d) => {
+    root.querySelectorAll("details.dq:not(.health)").forEach((d) => {
       d.addEventListener("toggle", () => { this._dqOpen = d.open; });
+    });
+    root.querySelectorAll('[data-action="health"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._healthOpen = !this._healthOpen;
+        const d = this.shadowRoot.querySelector("details.health");
+        if (d) { d.open = this._healthOpen; if (this._healthOpen) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      });
+    });
+    root.querySelectorAll("details.health").forEach((d) => {
+      d.addEventListener("toggle", () => { this._healthOpen = d.open; });
     });
     const tg = root.querySelector('[data-action="toggle-table"]');
     if (tg) tg.addEventListener("click", () => { this._showTable = !this._showTable; this._safeRender(); });
@@ -5099,12 +5719,13 @@ class PredbatCardEditor extends HTMLElement {
         { name: "font_scale", selector: { number: { min: 0.8, max: 1.6, step: 0.05, mode: "slider" } } },
       ], true),
       section(t("sec_sections"), "mdi:view-dashboard-outline", [
-        grid(bool("show_header"), bool("show_overview"), bool("show_timeline"), bool("show_actions"), bool("show_table")),
+        grid(bool("show_header"), bool("show_overview"), bool("show_timeline"), bool("show_actions"), bool("show_table"), bool("show_health")),
         { name: "max_actions", selector: { number: { min: 1, max: 12, step: 1, mode: "box" } } },
       ]),
       section(t("sec_charts"), "mdi:chart-line", [
         grid(bool("show_chart"), bool("show_grid_chart"), bool("show_rates_chart"), bool("show_car_chart"), bool("show_base"), bool("show_rates"),
-          bool("show_export_rate"), bool("show_load_forecast"), bool("show_grid_pv")),
+          bool("show_export_rate"), bool("show_load_forecast"), bool("show_grid_pv"), bool("show_scenarios"), bool("show_reasons")),
+        select("show_history", ["auto", "on", "off"], "show_"),
         grid(select("chart_layout", ["tabs", "stacked"], "layout_"),
           { name: "hours", selector: { number: { min: 4, max: 48, step: 1, mode: "box", unit_of_measurement: "h" } } }),
       ]),
@@ -5153,6 +5774,9 @@ class PredbatCardEditor extends HTMLElement {
         ents(t("grp_solar"), ENTITY_GROUPS.solar),
         ents(t("grp_carbon"), ENTITY_GROUPS.carbon),
         ents(t("grp_live"), ENTITY_GROUPS.live),
+        ents(t("grp_history"), ENTITY_GROUPS.history),
+        ents(t("grp_health"), ENTITY_GROUPS.health),
+        ents(t("grp_extras"), ENTITY_GROUPS.extras),
       ]),
     ];
   }

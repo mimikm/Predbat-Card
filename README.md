@@ -29,8 +29,13 @@ A Home Assistant Lovelace card that shows what [Predbat](https://github.com/spri
 - **Grid import & export chart** – predicted export (up) and import (down) for every plan slot, with Predbat's solar and house load forecast drawn over the top and totals for the period.
 - **Solar forecast** – a Solar tab for today, tomorrow and the next two days: today's actual generation against the forecast, the forecast line, the 10–90% range as a shaded band, Predbat's calibrated forecast against the raw one, plus a Solar today tile. See [Solar, carbon and inverters](#solar-carbon-and-inverters).
 - **Carbon intensity** – when Predbat's carbon option is on: a Grid carbon tile and a Carbon tab with the grid's carbon intensity per slot, the cleanest hour and the plan's total.
-- **Per-inverter breakdown** – with two or more inverters, each one's battery level, charging or discharging power and solar power.
-- **Energy rates chart** – import and export rates as step lines with charge/export windows shaded.
+- **Per-inverter breakdown** – with two or more inverters, each one's battery level, charging or discharging power and solar power, and which inverters Predbat's balancing is holding back.
+- **Energy rates chart** – import and export rates as step lines with charge/export windows shaded. Rates set by hand or by an event (such as a saving session) and Predbat's estimated future rates are marked.
+- **History** – a History tab with past days: what Predbat planned and did (battery level, plan states, rates) next to what your supplier actually **billed**, with credits, Axle VPP payments and saving session points, plus a week total. See [History and control health](#history-and-control-health).
+- **Control health** – a header chip and notice when the inverter didn't follow Predbat's commands, or a setting Predbat controls was changed by something else, in the last 24 hours.
+- **Why each slot** – hover a chart or an upcoming action to see why Predbat chose that slot, in Predbat's own words.
+- **Poor and good solar** – a band on the battery chart showing where the battery would be with poor or good solar.
+- **Axle VPP** – a tile for the next or current Axle event.
 - **Car charging** – each car's charge level now and at the end of the plan, Predbat's planned charging slots with energy and cost, a Car chart tab and the slots on the plan timeline. See [Car and iBoost](#car-and-iboost).
 - **iBoost (hot water)** – energy used today against the daily limit, whether it's heating now, and planned heating windows.
 - **Zero-load alarm** – spots the "zero load" problems Predbat warns about in its log (your daily load total stops rising while the house is using power), with a header chip, a list of recent periods and a 7-day data-quality view. See [Zero-load alarm](#zero-load-alarm).
@@ -146,6 +151,10 @@ The **Entity check** at the bottom shows how many entities were found. It opens 
 | `show_base` | `true` | Baseline SoC line on the chart. |
 | `show_rates` | `true` | Import rate line on the battery chart. |
 | `show_export_rate` | `false` | Export rate line on the battery chart, alongside or instead of the import rate. |
+| `show_scenarios` | `true` | Band on the battery chart between Predbat's poor-solar and good-solar outcomes (its PV10/PV90 scenarios). |
+| `show_reasons` | `true` | Why Predbat chose each slot, in chart tooltips and upcoming actions. |
+| `show_history` | `auto` | History tab. `auto` shows it when Predbat has published past days or your bill. |
+| `show_health` | `true` | Control health chip and notice (commands not followed, settings changed outside Predbat). |
 | `hours` | `24` | How many hours ahead the chart, timeline and actions cover (4–48). |
 | `max_actions` | `4` | Maximum number of upcoming actions. |
 | `battery_capacity` | – | Battery size in kWh. Only needed if the card cannot read it from Predbat. |
@@ -213,6 +222,14 @@ Defaults for the `predbat` prefix. Only add the ones you want to change.
 | `inverter_capacity` | auto (GivTCP, GivEnergy, SolarEdge) | Battery size in kWh per inverter: a sensor, an `input_number`, or just a number in YAML. One value covers all inverters. With it, the card works out % from kWh or kWh from %, so both always show. |
 | `inverter_battery_power` | auto | Battery power per inverter (W or kW, positive = discharging) |
 | `inverter_pv_power` | auto | Solar power per inverter (W or kW) |
+| `billing` | `sensor.predbat_billing` | What your supplier billed per day (Octopus / Kraken) |
+| `plan_history` / `cost_yesterday` | `predbat.plan_history` / `predbat.cost_yesterday` | Past days' replayed plans for the History tab |
+| `control_failures` / `control_conflicts` | `predbat.control_failures` / `predbat.control_conflicts` | Control health, last 24 hours |
+| `balance` | `sensor.predbat_balance_inverters` | Predbat's inverter balancing (which inverters it holds back) |
+| `octopus_cap` | `predbat.octopus_cap_used` | Intelligent Octopus daily cap used, planned and left |
+| `axle_event` | `binary_sensor.predbat_axle_event` | Axle VPP event |
+| `solar_surplus` / `force_export_slot` | `predbat.solar_surplus_power` / `binary_sensor.predbat_force_export_slot` | Solar surplus now and force export, on the Now tile |
+| `car_soc_tracked` | `sensor.predbat_car_manual_soc_tracked` | Predbat's tracked car SoC when you use manual SoC (`_1`, `_2` for more cars) |
 | `load_power` | auto | Zero-load alarm – the `load_power` sensor(s) from your `apps.yaml`. Found automatically like `load_today`. Can be a list. |
 
 ### Example
@@ -259,6 +276,10 @@ chart_layout: tabs       # tabs | stacked
 show_base: true          # baseline line on the battery chart
 show_rates: true         # import rate line on the battery chart
 show_export_rate: false  # export rate line on the battery chart
+show_scenarios: true     # poor/good solar band on the battery chart
+show_reasons: true       # why Predbat chose each slot
+show_history: auto       # auto | on | off – History tab
+show_health: true        # control health chip and notice
 show_load_forecast: true # house load line on the grid chart
 show_grid_pv: true       # solar line on the grid chart
 show_solar: auto         # auto | on | off – Solar tab and tile
@@ -363,6 +384,17 @@ entities:
   carbon_intensity: sensor.predbat_carbon_intensity
   pv_power: predbat.pv_power
   battery_power: predbat.battery_power
+  billing: sensor.predbat_billing
+  plan_history: predbat.plan_history
+  cost_yesterday: predbat.cost_yesterday
+  control_failures: predbat.control_failures
+  control_conflicts: predbat.control_conflicts
+  balance: sensor.predbat_balance_inverters
+  octopus_cap: predbat.octopus_cap_used
+  axle_event: binary_sensor.predbat_axle_event
+  solar_surplus: predbat.solar_surplus_power
+  force_export_slot: binary_sensor.predbat_force_export_slot
+  car_soc_tracked: sensor.predbat_car_manual_soc_tracked
   # your inverters' own sensors (optional, one per inverter; leave out to auto-detect):
   # inverter_soc: [sensor.givtcp_XXXX_soc, sensor.givtcp2_YYYY_soc]
   # inverter_soc_kwh: [sensor.givtcp_XXXX_soc_kwh, sensor.givtcp2_YYYY_soc_kwh]
@@ -550,6 +582,39 @@ entities:
   inverter_pv_power: [sensor.givtcp_XXXX_pv_power, sensor.givtcp2_YYYY_pv_power]
 ```
 
+## History and control health
+
+![History tab and control health](https://github.com/mimikm/Predbat-Card/raw/main/images/history-health.png)
+
+Recent versions of Predbat publish more about what already happened. The card picks these up automatically. With an older Predbat, none of this appears and the card looks as before.
+
+**History tab.** Pick a day from the chips under the chart (yesterday and up to a week back). Each chip shows that day's bill, or Predbat's own cost while the bill isn't in yet. For the selected day you see:
+- Predbat's replay of the day: battery level, plan states (charge, hold, export) and the import rate, with a tooltip for each half hour;
+- **Predbat** (what it worked out the day cost) against **Billed** (what your supplier actually charged), and the difference;
+- credits paid back later, Axle VPP payments and Octopus saving session points, when there are any;
+- a total for the days where both figures are known.
+
+The bill comes from `sensor.predbat_billing`, which Predbat fills from Octopus/Kraken once you've set it up in Predbat. It usually arrives a day or two late, so the most recent days may show "Bill not in yet". Past days' plans come from `predbat.cost_yesterday` and `predbat.plan_history`. When Predbat has a bill for a day but no replay, the tab shows the bill's import, export and standing charge.
+
+**Control health.** Predbat now checks that the inverter actually did what it asked, and notices when something else changes a setting it controls. When either happened in the last 24 hours, a red **Control** chip appears in the header with a notice listing each one:
+- *commands not followed*: for example "Inverter 2 · charging: asked 3.2 kW, measured 0.1 kW · 25 min". Check the inverter's connection, mode and limits.
+- *settings changed outside Predbat*: for example "charge_rate: Predbat set 3200, now 2600". An app, automation or the inverter itself may be working against the plan.
+
+Turn it off with `show_health: false`.
+
+**Why each slot.** Predbat explains each plan slot: "Charging up to 100% at 3.2 kW at the import rate of 7.5p/kWh", "Demand – the battery covers house load", "You manually set this slot to charge"… Hover or tap a chart, or hover an upcoming action, to see it. English uses Predbat's own wording; the other languages are translated. Turn it off with `show_reasons: false`.
+
+**Poor and good solar.** Predbat also plans for a poor-solar day (PV10, with higher use) and a good one (PV90). The battery chart shades the range between them, and the tooltip shows both levels. Turn it off with `show_scenarios: false`.
+
+**Also new:**
+- **Rates chart:** a solid diamond marks a rate set by hand or by an event (saving session), and a hollow circle marks Predbat's estimate of a future rate (Agile prices not published yet).
+- **Grid chart:** solar *clipped* by the inverter's limit.
+- **Inverter breakdown:** shows Predbat's balancing (balanced, balancing or calibrating) and which inverter it is holding back.
+- **Car tab:** shows the Intelligent Octopus daily cap: minutes used, planned and the total.
+- **Car charge level:** uses Predbat's tracked value when you use manual car SoC.
+- **Now tile:** shows solar surplus and "force export".
+- **Axle VPP tile:** shows the next or current event, with its time, direction and price.
+
 ## Saving today
 
 The **Saving today** tile is a prediction. Predbat publishes two cost forecasts from midnight onwards: one for its own plan (`predbat.best_metric`) and one for the baseline, where the battery is left to run with no changes (`predbat.metric`). The card reads both at midnight tonight; the difference is what Predbat expects to save you today. The tile also shows yesterday's actual saving from `predbat.savings_yesterday_predbat`.
@@ -616,6 +681,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.4.7 | Actual solar today on the Solar chart against the forecast ([#3](https://github.com/mimikm/Predbat-Card/issues/3)); Next charge / Next export only show real charge and export slots, with an option to include hold and freeze ([#4](https://github.com/mimikm/Predbat-Card/issues/4)) |
 | 0.4.8 | Plan slots keep their full length, and split slots are shown at Predbat's change time, with mixed charge/export slots striped. Contributed by [@graememorgan](https://github.com/graememorgan) ([#5](https://github.com/mimikm/Predbat-Card/pull/5)) |
 | 0.4.9 | Back-to-back car charging slots joined into one action, with total kWh, cost and average price ([#7](https://github.com/mimikm/Predbat-Card/issues/7)); optional export rate on the battery chart, contributed by [@graememorgan](https://github.com/graememorgan) ([#6](https://github.com/mimikm/Predbat-Card/pull/6)); German translation by [@tschnilo](https://github.com/tschnilo) ([#8](https://github.com/mimikm/Predbat-Card/pull/8)) |
+| 0.5.0 | History tab with past days and your supplier's bill, control health warnings, why Predbat chose each slot, poor/good solar band, inverter balancing, Axle VPP tile, Intelligent Octopus cap, adjusted and estimated rates, solar clipping, solar surplus |
 
 ### 🔜 0.4.x – More of Predbat's data
 
@@ -629,9 +695,10 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 
 ### 0.5 – Savings and history
 
-- [ ] Savings history chart (daily and running total)
-- [ ] Cost today vs yesterday
-- [ ] Week and month summaries
+- [x] History tab: past days' plans against what your supplier billed (0.5.0)
+- [x] Cost per day and a week total (0.5.0)
+- [x] Control health, why each slot, poor/good solar band, Axle VPP (0.5.0)
+- [ ] Month summary and a running savings total
 
 ### 0.6 – Customisation
 
