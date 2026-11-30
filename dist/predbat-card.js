@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.5.1";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -161,6 +161,9 @@ const TRANSLATIONS = {
     col_load: "Load",
     col_soc: "SoC",
     col_cost: "Cost",
+    col_power: "Power",
+    pw_plan: "Predbat’s planned charge/export power. kWh: change in battery over the window",
+    pw_est: "Estimated from the planned battery change. kWh: change in battery over the window",
     error: "Predbat is reporting an error",
     no_plan: "No plan data yet. Check that {e} exists.",
     no_forecast: "No forecast data in {e}",
@@ -417,6 +420,9 @@ const TRANSLATIONS = {
     col_load: "Zuż.",
     col_soc: "SoC",
     col_cost: "Koszt",
+    col_power: "Moc",
+    pw_plan: "Planowana moc ładowania/oddawania z Predbat. kWh: zmiana w baterii w tym czasie",
+    pw_est: "Szacowane ze zmiany poziomu baterii w planie. kWh: zmiana w baterii w tym czasie",
     error: "Predbat zgłasza błąd",
     no_plan: "Brak danych planu. Sprawdź, czy istnieje {e}.",
     no_forecast: "Brak danych prognozy w {e}",
@@ -678,6 +684,9 @@ const TRANSLATIONS = {
     col_load: "Carga",
     col_soc: "SoC",
     col_cost: "Coste",
+    col_power: "Potencia",
+    pw_plan: "Potencia de carga/exportación prevista por Predbat. kWh: cambio en la batería en ese tramo",
+    pw_est: "Estimada a partir del cambio previsto de la batería. kWh: cambio en la batería en ese tramo",
     error: "Predbat informa de un error",
     no_plan: "Aún no hay datos del plan. Comprueba que existe {e}.",
     no_forecast: "Sin datos de previsión en {e}",
@@ -935,6 +944,9 @@ const TRANSLATIONS = {
     col_load: "Last",
     col_soc: "SoC",
     col_cost: "Kosten",
+    col_power: "Leistung",
+    pw_plan: "Von Predbat geplante Lade-/Exportleistung. kWh: Änderung der Batterie im Zeitraum",
+    pw_est: "Geschätzt aus der geplanten Batterieänderung. kWh: Änderung der Batterie im Zeitraum",
     error: "Predbat meldet einen Fehler",
     no_plan: "Noch keine Plandaten. Überprüfe, ob {e} existiert.",
     no_forecast: "Keine Vorhersagedaten in {e}",
@@ -2669,9 +2681,11 @@ ha-card.m-light { --pb-pv: #e0a500; }
 /* actions */
 .actions { display: flex; flex-direction: column; gap: 6px; }
 .action {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px;
   padding: 8px 10px; border-radius: 12px; background: var(--pb-tile);
 }
+.action > .pw { text-align: right; font-size: calc(.84 * var(--u)); color: var(--pb-muted); font-variant-numeric: tabular-nums; }
+.action > .pw b { color: var(--primary-text-color); }
 .action .ico {
   width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
   background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c);
@@ -2924,6 +2938,11 @@ ${esc(navigator.userAgent)}</pre></details>
         impAdj: String(r.import_rate_adjust_type || ""),
         expAdj: String(r.export_rate_adjust_type || ""),
         billed: num(r.billed),
+        kw: (() => {
+          const x = reasons.find(q => q && (q.code === "charge_low_rate" || q.code === "export_high_rate") && q.params);
+          const v = x ? num(x.params.rate_kw) : null;
+          return v !== null && v > 0 ? v : null;
+        })(),
       });
     }
     rows.sort((a, b) => a.t - b.t);
@@ -2964,6 +2983,22 @@ ${esc(navigator.userAgent)}</pre></details>
     const b = best && best.attributes && num(best.attributes.soc_max);
     return b || null;
   }
+
+  // Battery power for a plan slot: Predbat's planned charge/export rate when it
+  // publishes one, otherwise an estimate from the planned battery change.
+  _rowPower(r, rows, socMax) {
+    if (!/^(charge|export)$/.test(r.cat) || r.mixedChargeExport) return null;
+    if (r.kw !== null && r.kw !== undefined) return { kw: r.kw, est: false };
+    const src = r.sourceRow || r;
+    const i = rows.indexOf(src);
+    const nxt = i >= 0 ? rows[i + 1] : null;
+    if (!socMax || !nxt || src.soc === null || nxt.soc === null) return null;
+    const h = (src.end - src.t) / 3600e3;
+    const d = (nxt.soc - src.soc) / 100 * socMax;
+    if (!(h > 0) || (r.cat === "charge" ? d <= 0.02 : d >= -0.02)) return null;
+    return { kw: Math.abs(d) / h, est: true };
+  }
+  _kw(p) { return p ? (p.est ? "~" : "") + p.kw.toFixed(p.kw < 10 ? 2 : 1) + " kW" : "–"; }
 
   /* ---------- formatting ---------- */
   _timeFmt(opts) {
@@ -5564,12 +5599,19 @@ ${esc(navigator.userAgent)}</pre></details>
         const dur = Math.round((g.e - g.s) / 60000);
         const durTxt = dur >= 60 ? `${Math.floor(dur / 60)}h${dur % 60 ? " " + (dur % 60) + "m" : ""}` : `${dur}m`;
         const why = this._reasonText(g.rows[0]).join(" ");
+        const socMax = this._ctx.socMax;
+        const pws = g.rows.map((r) => this._rowPower(r, rows, socMax)).filter(Boolean);
+        const pw = pws.length ? { kw: Math.max(...pws.map((p) => p.kw)), est: pws.every((p) => p.est) } : null;
+        const firstSoc = (g.rows[0].sourceRow || g.rows[0]).soc;
+        const kwh = pw && socMax && endSoc !== null && firstSoc !== null ? Math.abs(endSoc - firstSoc) / 100 * socMax : null;
+        const pwHtml = `<div class="pw"${pw ? ` title="${esc(t(pw.est ? "pw_est" : "pw_plan"))}"` : ""}>${pw ? `<b>${esc(this._kw(pw))}</b>${kwh !== null && kwh >= 0.05 ? `<br>${g.cat === "charge" ? "+" : "−"}${esc(kwh.toFixed(1))} kWh` : ""}` : ""}</div>`;
         return `<div class="action" style="--c:var(--pb-${g.cat})"${why ? ` title="${esc(why)}"` : ""}>
             <div class="ico"><ha-icon icon="${g.mixed ? "mdi:battery-sync" : STATE_ICON[g.cat]}"></ha-icon></div>
             <div style="min-width:0">
               <div class="what">${esc(what)}${g.override ? ` <span class="muted" style="font-weight:500">· ${esc(t("manual"))}</span>` : ""}</div>
               <div class="when">${esc(g.s <= Date.now() ? t("now") : this._dayWord(g.s))} ${esc(this._hm(g.s))}–${esc(this._hm(g.e))} · ${esc(durTxt)}</div>
             </div>
+            ${pwHtml}
             <div class="meta">${avg !== null ? `<b>${esc(this._rate(avg, cur))}</b><br>` : ""}${endSoc !== null ? esc(t("ends_at", { v: Math.round(endSoc) })) : ""}</div>
           </div>`;
       }).join("");
@@ -5588,9 +5630,12 @@ ${esc(navigator.userAgent)}</pre></details>
     const f = (v, d = 2) => (v === null ? "–" : v.toFixed(d));
     const carCol = this._carShown() && rows.some((r) => r.carKwh !== null);
     const ibCol = this._iboostShown() && rows.some((r) => r.iboostKwh !== null);
-    const body = rows.map((r) => `<tr>
+    const pwr = rows.map((r) => this._rowPower(r, rows, this._ctx.socMax));
+    const pwCol = pwr.some(Boolean);
+    const body = rows.map((r, i) => `<tr>
         <td>${esc(this._hm(r.t))}</td>
         <td><span class="tag"><i style="--c:var(--pb-${r.cat === "demand" ? "neutral" : r.cat})"></i>${esc(r.mixedChargeExport ? t("st_mixed_charge_export") : t("st_" + r.cat))}${!r.mixedChargeExport && r.target !== null && r.cat !== "demand" ? " " + Math.round(r.target) + "%" : ""}</span></td>
+        ${pwCol ? `<td${pwr[i]?.est ? ` title="${esc(t("pw_est"))}"` : ""}>${esc(this._kw(pwr[i]))}</td>` : ""}
         <td>${esc(this._rate(r.imp, cur))}</td>
         <td>${esc(this._rate(r.exp, cur))}</td>
         <td>${f(r.pv)}</td>
@@ -5602,7 +5647,7 @@ ${esc(navigator.userAgent)}</pre></details>
       </tr>`).join("");
     return `<div class="section">${btn}
         <div class="table-wrap"><table>
-          <thead><tr><th>${esc(t("col_time"))}</th><th>${esc(t("col_state"))}</th><th>${esc(t("col_import"))}</th><th>${esc(t("col_export"))}</th>
+          <thead><tr><th>${esc(t("col_time"))}</th><th>${esc(t("col_state"))}</th>${pwCol ? `<th>${esc(t("col_power"))}</th>` : ""}<th>${esc(t("col_import"))}</th><th>${esc(t("col_export"))}</th>
           <th>${esc(t("col_pv"))}</th><th>${esc(t("col_load"))}</th><th>${esc(t("col_soc"))}</th>${carCol ? `<th>${esc(t("col_car"))}</th>` : ""}${ibCol ? `<th>${esc(t("col_iboost"))}</th>` : ""}<th>${esc(t("col_cost"))}</th></tr></thead>
           <tbody>${body}</tbody></table></div>
       </div>`;

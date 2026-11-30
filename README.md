@@ -43,8 +43,9 @@ A Home Assistant Lovelace card that shows what [Predbat](https://github.com/spri
 - **Drag-and-drop layout** – rearrange sections, overview tiles and chart tabs in the visual editor. Blocks snap into place, and you can drop them on Hidden to hide them. There's a separate phone layout too. See [Layout](#layout).
 - **Text size** – scale all the card's text from 80% to 160%.
 - **Plan timeline** – a colour-coded ribbon of every plan slot (charge, hold, freeze, export, demand).
-- **Upcoming actions** – the next forced charge/export windows merged into readable blocks with average rate and the SoC they end at.
-- **Full plan table** – one tap to expand the slot-by-slot plan.
+- **Upcoming actions** – the next forced charge/export windows merged into readable blocks with average rate, the SoC they end at, and the **power** Predbat plans to charge or export at, plus how much the battery gains or loses in kWh.
+- **Full plan table** – one tap to expand the slot-by-slot plan, with a Power column for charge and export slots.
+  The power is Predbat's own planned rate. With an older Predbat that doesn't publish it, the card estimates it from the planned battery change and marks it with `~`.
 - **Six visual styles** – Modern, Glass, Neon, Minimal, Home Assistant native and Terminal, picked from a dropdown in the editor.
 - **Visual editor** with every Predbat entity prefilled and a live entity check that shows which ones were found.
 - No dependencies – no ApexCharts or other cards needed.
@@ -682,6 +683,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.4.8 | Plan slots keep their full length, and split slots are shown at Predbat's change time, with mixed charge/export slots striped. Contributed by [@graememorgan](https://github.com/graememorgan) ([#5](https://github.com/mimikm/Predbat-Card/pull/5)) |
 | 0.4.9 | Back-to-back car charging slots joined into one action, with total kWh, cost and average price ([#7](https://github.com/mimikm/Predbat-Card/issues/7)); optional export rate on the battery chart, contributed by [@graememorgan](https://github.com/graememorgan) ([#6](https://github.com/mimikm/Predbat-Card/pull/6)); German translation by [@tschnilo](https://github.com/tschnilo) ([#8](https://github.com/mimikm/Predbat-Card/pull/8)) |
 | 0.5.0 | History tab with past days and your supplier's bill, control health warnings, why Predbat chose each slot, poor/good solar band, inverter balancing, Axle VPP tile, Intelligent Octopus cap, adjusted and estimated rates, solar clipping, solar surplus |
+| 0.5.1 | Charge and export power in upcoming actions and the full plan table |
 
 ### 🔜 0.4.x – More of Predbat's data
 
