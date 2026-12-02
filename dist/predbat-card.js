@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.5.1";
+const CARD_VERSION = "0.5.2";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -1225,6 +1225,10 @@ Object.assign(TRANSLATIONS.de, {
   ed_pv_sensors: "Solarsensoren (optional)", e_pv_actual: "Tatsächliche Solarleistung (PV-Leistung oder PV heute)",
 });
 
+Object.assign(TRANSLATIONS.en, { e_car_ready_sensor: "Car ready-by time (e.g. Octopus Intelligent target time)", ed_car_limit_mode: "How to read the charge limit", lim_auto: "Automatic", lim_target: "Target SoC", lim_add: "Charge to add", car_target_add: "adds {a}% → {v}%" });
+Object.assign(TRANSLATIONS.pl, { e_car_ready_sensor: "Godzina gotowości samochodu (np. target time Octopus Intelligent)", ed_car_limit_mode: "Jak czytać limit ładowania", lim_auto: "Automatycznie", lim_target: "Docelowy SoC", lim_add: "Ile doładować", car_target_add: "dodaje {a}% → {v}%" });
+Object.assign(TRANSLATIONS.es, { e_car_ready_sensor: "Hora de coche listo (p. ej. hora objetivo de Octopus Intelligent)", ed_car_limit_mode: "Cómo leer el límite de carga", lim_auto: "Automático", lim_target: "SoC objetivo", lim_add: "Carga a añadir", car_target_add: "añade {a}% → {v}%" });
+Object.assign(TRANSLATIONS.de, { e_car_ready_sensor: "Auto fertig um (z. B. Octopus Intelligent Zielzeit)", ed_car_limit_mode: "Ladelimit lesen als", lim_auto: "Automatisch", lim_target: "Ziel-SoC", lim_add: "Zu ladende Menge", car_target_add: "+{a}% → {v}%" });
 Object.assign(TRANSLATIONS.en, { ed_merge_car_actions: "Join back-to-back car charging slots" });
 Object.assign(TRANSLATIONS.pl, { ed_merge_car_actions: "Łącz kolejne sloty ładowania samochodu" });
 Object.assign(TRANSLATIONS.es, { ed_merge_car_actions: "Unir franjas de carga del coche seguidas" });
@@ -1481,7 +1485,9 @@ ENTITY_KEYS.push(...CAR_PB_KEYS);
 // Predbat car entities that exist once per car (_1, _2 … from the second car)
 const CAR_PER_CAR = ["car_slot", "car_soc", "car_start", "car_manual_soc", "car_manual_soc_kwh", "car_rate"];
 // your car's own sensors: one entity per car (a list for several cars)
-const CAR_OWN_KEYS = ["car_soc_sensor", "car_limit_sensor", "car_plugged_sensor", "car_charging_sensor"];
+const CAR_OWN_KEYS = ["car_soc_sensor", "car_limit_sensor", "car_plugged_sensor", "car_charging_sensor", "car_ready_sensor"];
+// Octopus Energy integration: device_type on the intelligent charge target says what is linked
+const IOG_CHARGER = "ELECTRIC_VEHICLE_CHARGERS", IOG_CAR = "ELECTRIC_VEHICLES";
 // only needed when you have a car or iBoost; not counted as missing in the editor
 const OPTIONAL_KEYS = ["car_slot", "car_soc", "car_plan_time", "iboost_today", "iboost_max", "iboost_active", "iboost_enable", ...CAR_PB_KEYS];
 // solar forecast (today, tomorrow, day 3, day 4, now), carbon, and Predbat's live totals
@@ -1654,6 +1660,7 @@ const DEFAULT_CONFIG = {
   show_iboost: "auto",
   show_car_chart: true,
   merge_car_actions: true,
+  car_limit_mode: "auto",
   car_names: "",
   car_battery_size: "",
   show_solar: "auto",
@@ -2848,6 +2855,8 @@ ${esc(navigator.userAgent)}</pre></details>
         if (st2) parts.push(st2.last_updated + "|" + st2.state);
       }
     }
+    const iogT = this._iogReadyAuto();
+    if (iogT) parts.push(this._hass.states[iogT].state);
     for (let n = 1; n < 4; n++) {
       for (const k of ["car_slot", "car_soc", "car_start", "car_manual_soc_kwh"]) {
         const st = this._hass.states[this._carId(k, n)];
@@ -3345,6 +3354,35 @@ ${esc(navigator.userAgent)}</pre></details>
     return id && this._hass.states[id] ? id : null;
   }
 
+  /** Octopus Intelligent's ready-by time entity, found on its own when Predbat runs Octopus Intelligent,
+   *  there is one car and exactly one such entity (Predbat's own apps.yaml reads the same one by default). */
+  _iogReadyAuto() {
+    if (!this._hass || this._config.entities?.car_ready_sensor) return null;
+    if (this._st("octopus_intelligent")?.state !== "on") return null;
+    if (this._iogReadyCache && this._iogReadyCache.states === this._hass.states) return this._iogReadyCache.id;
+    const ids = Object.keys(this._hass.states).filter((id) => /^(select|time)\.octopus_energy_[0-9a-z_]*intelligent_target_time$/.test(id));
+    const id = ids.length === 1 ? ids[0] : null;
+    this._iogReadyCache = { states: this._hass.states, id };
+    return id;
+  }
+
+  /** "HH:MM" from a time, select, or date-time entity. */
+  _clockFrom(id) {
+    const v = String(this._hass.states[id]?.state ?? "");
+    const m = v.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (m) return `${m[1].padStart(2, "0")}:${m[2]}`;
+    const d = /\d{4}-\d{2}-\d{2}T/.test(v) ? parseTime(v) : null;
+    return d ? this._hm(d.getTime()) : null;
+  }
+
+  /** Does the car's limit entity hold charge to add (Octopus with the charger linked) rather than a SoC to reach? */
+  _limitIsAdd(id) {
+    const mode = String(this._config.car_limit_mode || "auto");
+    if (mode === "add") return true;
+    if (mode !== "auto") return false;
+    return this._hass.states[id]?.attributes?.device_type === IOG_CHARGER;
+  }
+
   _carOwnCount() {
     let n = 0;
     for (const k of CAR_OWN_KEYS) {
@@ -3489,7 +3527,10 @@ ${esc(navigator.userAgent)}</pre></details>
       const ownSocId = this._carOwn("car_soc_sensor", i);
       const ownSoc = ownSocId ? this._pctFrom(ownSocId, i) : null;
       const limitId = this._carOwn("car_limit_sensor", i);
-      const limit = limitId ? this._pctFrom(limitId, i) : null;
+      const limitRaw = limitId ? this._pctFrom(limitId, i) : null;
+      // With the charger linked, Octopus's target is charge to add from the SoC the car had at plug-in. Predbat
+      // works out where that ends, so use its planned end SoC; before it has one, the SoC now plus the amount.
+      const limitAdd = limitRaw !== null && this._limitIsAdd(limitId) ? limitRaw : null;
       const pluggedId = this._carOwn("car_plugged_sensor", i);
       const plugged = pluggedId ? this._isOn(pluggedId) : null;
       const chargingId = this._carOwn("car_charging_sensor", i);
@@ -3501,6 +3542,11 @@ ${esc(navigator.userAgent)}</pre></details>
       if (charging === null && power !== null) charging = power > 0.05;
 
       const socNow = ownSoc !== null ? ownSoc : manualOn && manualKwh !== null && size ? (manualKwh / size) * 100 : pbNow;
+      const limit = limitAdd === null ? limitRaw
+        : pbEnd !== null && pbEnd > 0 ? Math.min(100, pbEnd)
+        : socNow !== null ? Math.min(100, socNow + limitAdd) : null;
+      const readyId = this._carOwn("car_ready_sensor", i) || (i === 0 && n === 1 ? this._iogReadyAuto() : null);
+      const readyOwn = readyId ? this._clockFrom(readyId) : null;
       const socSource = ownSoc !== null ? "car" : manualOn ? "manual" : pbNow !== null ? "predbat" : null;
       // Predbat working from the wrong number?
       let mismatch = null;
@@ -3525,12 +3571,13 @@ ${esc(navigator.userAgent)}</pre></details>
         pbNow,
         socEnd: pbEnd,
         limit,
+        limitAdd,
         size,
         manualOn,
         mismatch,
         looksEmpty,
         rate: num(st(this._carId("car_rate", i))?.state),
-        readyBy: planTime && !BAD.test(planTime) ? String(planTime).replace(/^(\d{1,2}:\d{2}):\d{2}$/, "$1") : null,
+        readyBy: readyOwn || (planTime && !BAD.test(planTime) ? String(planTime).replace(/^(\d{1,2}:\d{2}):\d{2}$/, "$1") : null),
         hasPredbat: !!(slot || socSt),
       });
     }
@@ -3789,7 +3836,7 @@ ${esc(navigator.userAgent)}</pre></details>
       if (c.limit === null) continue;
       const col = `var(--pb-car${c.n % 2 ? "2" : ""})`;
       parts.push(`<line x1="${padL}" x2="${padL + iw}" y1="${Y(c.limit).toFixed(1)}" y2="${Y(c.limit).toFixed(1)}" stroke="${col}" stroke-dasharray="5 4" opacity=".7"/>`);
-      parts.push(`<text class="axis" x="${padL + 4}" y="${(Y(c.limit) - 4).toFixed(1)}" style="fill:${col}">${esc(t("car_target", { v: Math.round(c.limit) }))}</text>`);
+      parts.push(`<text class="axis" x="${padL + 4}" y="${(Y(c.limit) - 4).toFixed(1)}" style="fill:${col}">${esc(c.limitAdd !== null ? t("car_target_add", { a: Math.round(c.limitAdd), v: Math.round(c.limit) }) : t("car_target", { v: Math.round(c.limit) }))}</text>`);
     }
     // the car's own reading now, when it comes from the car rather than Predbat
     for (const c of cars) {
@@ -5777,7 +5824,7 @@ class PredbatCardEditor extends HTMLElement {
       section(t("sec_car"), "mdi:car-electric", [
         grid(select("show_car", ["auto", "on", "off"], "show_"), select("show_iboost", ["auto", "on", "off"], "show_")),
         grid({ name: "car_names", selector: { text: {} } }, { name: "car_battery_size", selector: { text: {} } }),
-        bool("merge_car_actions"),
+        grid(bool("merge_car_actions"), select("car_limit_mode", ["auto", "target", "add"], "lim_")),
         {
           type: "expandable", name: "entities", title: t("ed_car_sensors"), icon: "mdi:car-cog",
           schema: CAR_OWN_KEYS.map((k) => ({ name: k, selector: { entity: { multiple: true } } })),
@@ -5829,7 +5876,7 @@ class PredbatCardEditor extends HTMLElement {
   _label(t) {
     const map = {
       style: "ed_style", theme_mode: "ed_theme_mode", title: "ed_title", prefix: "ed_prefix", language: "ed_language",
-      show_header: "ed_show_header", show_overview: "ed_show_overview", show_chart: "ed_show_chart", show_grid_chart: "ed_show_grid_chart", show_rates_chart: "ed_show_rates_chart", chart_layout: "ed_chart_layout", show_data_quality: "ed_show_data_quality", show_car: "ed_show_car", show_iboost: "ed_show_iboost", show_car_chart: "ed_show_car_chart", car_names: "ed_car_names", car_battery_size: "ed_car_battery_size", car_soc_sensor: "e_car_soc_sensor", car_limit_sensor: "e_car_limit_sensor", car_plugged_sensor: "e_car_plugged_sensor", car_charging_sensor: "e_car_charging_sensor", car_start: "e_car_start", car_power: "e_car_power", car_cost_today: "e_car_cost_today", car_cost_yesterday: "e_car_cost_yesterday", car_manual_soc: "e_car_manual_soc", car_manual_soc_kwh: "e_car_manual_soc_kwh", car_rate: "e_car_rate", car_plan_smart: "e_car_plan_smart", car_max_price: "e_car_max_price", car_from_battery: "e_car_from_battery", octopus_intelligent: "e_octopus_intelligent", data_quality_days: "ed_dq_days", data_quality_minutes: "ed_dq_minutes", font_scale: "ed_font_scale",
+      show_header: "ed_show_header", show_overview: "ed_show_overview", show_chart: "ed_show_chart", show_grid_chart: "ed_show_grid_chart", show_rates_chart: "ed_show_rates_chart", chart_layout: "ed_chart_layout", show_data_quality: "ed_show_data_quality", show_car: "ed_show_car", show_iboost: "ed_show_iboost", show_car_chart: "ed_show_car_chart", car_names: "ed_car_names", car_battery_size: "ed_car_battery_size", car_soc_sensor: "e_car_soc_sensor", car_limit_sensor: "e_car_limit_sensor", car_plugged_sensor: "e_car_plugged_sensor", car_charging_sensor: "e_car_charging_sensor", car_ready_sensor: "e_car_ready_sensor", car_limit_mode: "ed_car_limit_mode", car_start: "e_car_start", car_power: "e_car_power", car_cost_today: "e_car_cost_today", car_cost_yesterday: "e_car_cost_yesterday", car_manual_soc: "e_car_manual_soc", car_manual_soc_kwh: "e_car_manual_soc_kwh", car_rate: "e_car_rate", car_plan_smart: "e_car_plan_smart", car_max_price: "e_car_max_price", car_from_battery: "e_car_from_battery", octopus_intelligent: "e_octopus_intelligent", data_quality_days: "ed_dq_days", data_quality_minutes: "ed_dq_minutes", font_scale: "ed_font_scale",
       show_timeline: "ed_show_timeline", show_actions: "ed_show_actions", show_table: "ed_show_table",
       show_base: "ed_show_base", show_rates: "ed_show_rates", show_export_rate: "ed_show_export_rate", hours: "ed_hours", max_actions: "ed_max_actions",
       battery_capacity: "ed_capacity",

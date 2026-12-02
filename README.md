@@ -130,6 +130,7 @@ The **Entity check** at the bottom shows how many entities were found. It opens 
 | `show_iboost` | `auto` | Hot water (iBoost) tile, timeline lane and heating windows. `auto` shows them when Predbat's iBoost is enabled. |
 | `show_car_chart` | `true` | Car chart tab (only when cars are shown). |
 | `merge_car_actions` | `true` | Join back-to-back car charging slots into one action. Predbat lists the car plan one 30-minute slot at a time; turn this off to see each slot separately (useful on Agile, where each slot's price differs). |
+| `car_limit_mode` | `auto` | How to read `car_limit_sensor`: `target` (a SoC to reach), `add` (charge to add, as Octopus Intelligent uses when the charger rather than the car is linked), or `auto` (works it out from the Octopus charge target entity). |
 | `car_names` | – | Names for your cars, comma separated, e.g. `Tesla, Leaf`. |
 | `car_battery_size` | – | Car battery size in kWh, comma separated per car. Only needed to turn a kWh charge level (or Predbat's manual SoC) into %. |
 | `show_load_forecast` | `true` | House load forecast line on the grid chart. |
@@ -211,6 +212,7 @@ Defaults for the `predbat` prefix. Only add the ones you want to change.
 | `car_limit_sensor` | – | Your car's charge limit / target (% or kWh) |
 | `car_plugged_sensor` | – | Plugged in (on/off, or states like `connected`, `plugged`) |
 | `car_charging_sensor` | – | Charging now (on/off, or a power sensor in W/kW) |
+| `car_ready_sensor` | auto | Ready-by time (HH:MM), e.g. Octopus Intelligent's `select.octopus_energy_…_intelligent_target_time` |
 | `pv_today` / `pv_tomorrow` / `pv_d2` / `pv_d3` | `sensor.predbat_pv_today` / `_pv_tomorrow` / `_pv_d2` / `_pv_d3` | Solar forecast per day. If Predbat's aren't there, the Solcast integration's `sensor.solcast_pv_forecast_forecast_today` (and tomorrow, day 3, day 4) are used. |
 | `pv_now` | `sensor.predbat_pv_forecast_h0` | Solar forecast now |
 | `pv_actual` | auto | Actual solar for the Solar chart: one or more PV **power** sensors (W/kW) or PV **today** energy sensors (kWh), added together. By default the card uses `predbat.pv_power`, then your inverters' PV power. |
@@ -299,6 +301,7 @@ show_car: auto           # auto | on | off
 show_iboost: auto        # auto | on | off
 show_car_chart: true
 merge_car_actions: true  # join back-to-back car charging slots
+car_limit_mode: auto     # auto | target | add – how to read car_limit_sensor
 # car_names: Tesla, Leaf
 # car_battery_size: 75
 
@@ -407,6 +410,7 @@ entities:
   # car_limit_sensor: [number.my_car_charge_limit]
   # car_plugged_sensor: [binary_sensor.my_charger_plugged_in]
   # car_charging_sensor: [sensor.my_charger_power]
+  # car_ready_sensor: [select.octopus_energy_xxx_intelligent_target_time]
   # load_today / load_power: leave out to auto-detect GivTCP sensors,
   # or list the same sensors as load_today and load_power in apps.yaml
 ```
@@ -513,6 +517,8 @@ If Predbat plans your car charging or a solar diverter (iBoost), the card shows 
 **Car** (one tile per car, up to four). The card uses whatever is available, so it works whether Predbat plans your charging, follows Octopus Intelligent, or you only want to see the car:
 - **Charge level now**, from the first of these it finds: your car's own sensor (`car_soc_sensor`), Predbat's manual SoC when that's switched on, then Predbat's forecast (`predbat.car_soc_best`).
 - **Target**: your car's charge limit (`car_limit_sensor`) if you've added it, otherwise where Predbat's plan ends.
+  - **Octopus Intelligent with the charger linked**: the charge target holds how much to *add*, not the level to reach. The card spots this from the entity (or set `car_limit_mode: add`). It then shows where Predbat's plan ends and labels the target "adds 20% → 65%". Predbat counts the added charge from the level the car had when it was plugged in. If Predbat has no plan yet, the card uses the charge level now plus the amount.
+- **Ready-by time**: from `car_ready_sensor` if you've set it. With Octopus Intelligent on in Predbat and a single car, the card finds Octopus's target time on its own. Otherwise it uses Predbat's `select.predbat_car_charging_plan_time`.
 - **Status**: charging now (from your charger sensor, Predbat's car charging power, or a Predbat slot being active), plugged in or not, the next slot with energy and cost, or the next start time.
 - **Warnings**: if Predbat is planning from a different charge level than the car reports (10% or more apart), or Predbat thinks the battery is empty, the tile and Car tab say so. That usually means `car_charging_soc` in your Predbat `apps.yaml` isn't set or isn't working, so Predbat may plan more charging than you need.
 - Planned charging in **Upcoming actions** with its energy, average rate and cost, from the `planned` list on `binary_sensor.predbat_car_charging_slot`. Predbat lists it one 30-minute slot at a time, so back-to-back slots are joined into one action (total kWh and cost, average price weighted by kWh); set `merge_car_actions: false` to see every slot. If the list is empty, the card falls back to the car column in Predbat's plan.
@@ -527,6 +533,7 @@ entities:
   car_limit_sensor: [number.tesla_charge_limit]
   car_plugged_sensor: [binary_sensor.tesla_charger]
   car_charging_sensor: [sensor.zappi_power]
+  car_ready_sensor: [select.octopus_energy_xxx_intelligent_target_time]
 car_battery_size: 75, 40   # only needed for kWh sensors or Predbat's manual SoC
 ```
 
@@ -684,6 +691,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.4.9 | Back-to-back car charging slots joined into one action, with total kWh, cost and average price ([#7](https://github.com/mimikm/Predbat-Card/issues/7)); optional export rate on the battery chart, contributed by [@graememorgan](https://github.com/graememorgan) ([#6](https://github.com/mimikm/Predbat-Card/pull/6)); German translation by [@tschnilo](https://github.com/tschnilo) ([#8](https://github.com/mimikm/Predbat-Card/pull/8)) |
 | 0.5.0 | History tab with past days and your supplier's bill, control health warnings, why Predbat chose each slot, poor/good solar band, inverter balancing, Axle VPP tile, Intelligent Octopus cap, adjusted and estimated rates, solar clipping, solar surplus |
 | 0.5.1 | Charge and export power in upcoming actions and the full plan table |
+| 0.5.2 | Octopus Intelligent: charge target read as charge to add when the charger is linked (#9), ready-by time from Octopus's target time (#10) |
 
 ### 🔜 0.4.x – More of Predbat's data
 
