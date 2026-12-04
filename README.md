@@ -62,22 +62,22 @@ Excluding Predbat entities from the recorder doesn't affect the card, which read
 
 ## Installation
 
-### HACS (recommended)
+### HACS / Marketplace (recommended)
 
 [![Open your Home Assistant instance and open Predbat Card in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mimikm&repository=Predbat-Card&category=plugin)
 
-1. Open **HACS** in Home Assistant and search for **Predbat Card**, or use the button above.
+1. Open **HACS / Marketplace** in Home Assistant and search for **Predbat Card**, or use the button above.
 2. Open it and press **Download**.
 3. Reload the browser when asked (on the Companion app, close and reopen it).
 
-HACS adds the dashboard resource for you, so there is nothing else to set up. Updates appear in HACS like any other.
+HACS / Marketplace adds the dashboard resource for you, so there is nothing else to set up. Updates appear there like any other.
 
 <details>
-<summary>Not showing up in HACS search?</summary>
+<summary>Not showing up in HACS / Marketplace search?</summary>
 
 Until Predbat Card is in the HACS default list for your install, add it as a custom repository:
 
-1. Open HACS → three dots (top right) → **Custom repositories**.
+1. Open HACS / Marketplace → three dots (top right) → **Custom repositories**.
 2. Add `https://github.com/mimikm/Predbat-Card` with type **Dashboard**.
 3. Search for **Predbat Card**, download it, and reload the browser when asked.
 
@@ -157,6 +157,7 @@ The **Entity check** at the bottom shows how many entities were found. It opens 
 | `show_reasons` | `true` | Why Predbat chose each slot, in chart tooltips and upcoming actions. |
 | `show_history` | `auto` | History tab. `auto` shows it when Predbat has published past days or your bill. |
 | `show_health` | `true` | Control health chip and notice (commands not followed, settings changed outside Predbat). |
+| `health_ignore_axle` | `true` | Don't count control problems during an Axle VPP event (or for 15 minutes after), when Axle is driving the battery. |
 | `hours` | `24` | How many hours ahead the chart, timeline and actions cover (4–48). |
 | `max_actions` | `4` | Maximum number of upcoming actions. |
 | `battery_capacity` | – | Battery size in kWh. Only needed if the card cannot read it from Predbat. |
@@ -283,6 +284,7 @@ show_scenarios: true     # poor/good solar band on the battery chart
 show_reasons: true       # why Predbat chose each slot
 show_history: auto       # auto | on | off – History tab
 show_health: true        # control health chip and notice
+health_ignore_axle: true # don't count control problems during Axle VPP events
 show_load_forecast: true # house load line on the grid chart
 show_grid_pv: true       # solar line on the grid chart
 show_solar: auto         # auto | on | off – Solar tab and tile
@@ -608,7 +610,11 @@ The bill comes from `sensor.predbat_billing`, which Predbat fills from Octopus/K
 - *commands not followed*: for example "Inverter 2 · charging: asked 3.2 kW, measured 0.1 kW · 25 min". Check the inverter's connection, mode and limits.
 - *settings changed outside Predbat*: for example "charge_rate: Predbat set 3200, now 2600". An app, automation or the inverter itself may be working against the plan.
 
-Turn it off with `show_health: false`.
+**During Axle VPP events**, Axle drives the battery, so the inverter not following Predbat's plan, or settings changing, is expected. The card doesn't count these. The notice adds one line saying how many it left out. To count them anyway, set `health_ignore_axle: false`.
+
+**Dismiss** hides the chip and notice until a new problem turns up. This is remembered in this browser only.
+
+Turn it off completely with `show_health: false`.
 
 **Why each slot.** Predbat explains each plan slot: "Charging up to 100% at 3.2 kW at the import rate of 7.5p/kWh", "Demand – the battery covers house load", "You manually set this slot to charge"… Hover or tap a chart, or hover an upcoming action, to see it. English uses Predbat's own wording; the other languages are translated. Turn it off with `show_reasons: false`.
 
@@ -692,6 +698,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.5.0 | History tab with past days and your supplier's bill, control health warnings, why Predbat chose each slot, poor/good solar band, inverter balancing, Axle VPP tile, Intelligent Octopus cap, adjusted and estimated rates, solar clipping, solar surplus |
 | 0.5.1 | Charge and export power in upcoming actions and the full plan table |
 | 0.5.2 | Octopus Intelligent: charge target read as charge to add when the charger is linked (#9), ready-by time from Octopus's target time (#10) |
+| 0.5.3 | Control health ignores problems during Axle VPP events and has a Dismiss button (#11) |
 
 ### 🔜 0.4.x – More of Predbat's data
 

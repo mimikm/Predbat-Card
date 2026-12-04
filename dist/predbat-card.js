@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.5.2";
+const CARD_VERSION = "0.5.3";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -1229,6 +1229,10 @@ Object.assign(TRANSLATIONS.en, { e_car_ready_sensor: "Car ready-by time (e.g. Oc
 Object.assign(TRANSLATIONS.pl, { e_car_ready_sensor: "Godzina gotowości samochodu (np. target time Octopus Intelligent)", ed_car_limit_mode: "Jak czytać limit ładowania", lim_auto: "Automatycznie", lim_target: "Docelowy SoC", lim_add: "Ile doładować", car_target_add: "dodaje {a}% → {v}%" });
 Object.assign(TRANSLATIONS.es, { e_car_ready_sensor: "Hora de coche listo (p. ej. hora objetivo de Octopus Intelligent)", ed_car_limit_mode: "Cómo leer el límite de carga", lim_auto: "Automático", lim_target: "SoC objetivo", lim_add: "Carga a añadir", car_target_add: "añade {a}% → {v}%" });
 Object.assign(TRANSLATIONS.de, { e_car_ready_sensor: "Auto fertig um (z. B. Octopus Intelligent Zielzeit)", ed_car_limit_mode: "Ladelimit lesen als", lim_auto: "Automatisch", lim_target: "Ziel-SoC", lim_add: "Zu ladende Menge", car_target_add: "+{a}% → {v}%" });
+Object.assign(TRANSLATIONS.en, { health_axle_hidden: "{n} more during Axle VPP events, not counted", health_dismiss: "Dismiss", health_dismiss_title: "Hide this until a new problem turns up", ed_health_ignore_axle: "Ignore control problems during Axle VPP events" });
+Object.assign(TRANSLATIONS.pl, { health_axle_hidden: "{n} więcej podczas zdarzeń Axle VPP, nieliczone", health_dismiss: "Ukryj", health_dismiss_title: "Ukryj do czasu pojawienia się nowego problemu", ed_health_ignore_axle: "Pomijaj problemy ze sterowaniem podczas zdarzeń Axle VPP" });
+Object.assign(TRANSLATIONS.es, { health_axle_hidden: "{n} más durante eventos de Axle VPP, no contados", health_dismiss: "Ocultar", health_dismiss_title: "Ocultar hasta que aparezca un problema nuevo", ed_health_ignore_axle: "Ignorar problemas de control durante eventos de Axle VPP" });
+Object.assign(TRANSLATIONS.de, { health_axle_hidden: "{n} weitere während Axle-VPP-Events, nicht gezählt", health_dismiss: "Ausblenden", health_dismiss_title: "Ausblenden, bis ein neues Problem auftritt", ed_health_ignore_axle: "Steuerungsprobleme während Axle-VPP-Events ignorieren" });
 Object.assign(TRANSLATIONS.en, { ed_merge_car_actions: "Join back-to-back car charging slots" });
 Object.assign(TRANSLATIONS.pl, { ed_merge_car_actions: "Łącz kolejne sloty ładowania samochodu" });
 Object.assign(TRANSLATIONS.es, { ed_merge_car_actions: "Unir franjas de carga del coche seguidas" });
@@ -1670,6 +1674,7 @@ const DEFAULT_CONFIG = {
   next_include_hold: false,
   show_history: "auto",
   show_health: true,
+  health_ignore_axle: true,
   show_scenarios: true,
   show_reasons: true,
   show_pv_actual: true,
@@ -2653,6 +2658,9 @@ ha-card.m-light { --pb-pv: #e0a500; }
 .hist-bill p { grid-column: 1 / -1; margin: 2px 0 0; font-size: calc(.8 * var(--u)); }
 .inv-hold { color: var(--pb-freeze_export); }
 .inv-hold ha-icon { color: var(--pb-freeze_export) !important; }
+.health-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+.dq-dismiss { font: inherit; font-size: calc(.8 * var(--u)); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--pb-border, rgba(127,127,127,.35)); background: transparent; color: inherit; cursor: pointer; }
+.dq-dismiss:hover { background: rgba(127,127,127,.12); }
 .bal-status { font-size: calc(.68 * var(--u)); font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 7px; border-radius: 999px; margin-left: 6px;
   background: color-mix(in srgb, var(--pb-charge) 16%, transparent); color: var(--pb-charge); vertical-align: 1px; }
 .bal-status.holding, .bal-status.calibrating { background: color-mix(in srgb, var(--pb-freeze_export) 18%, transparent); color: var(--pb-freeze_export); }
@@ -2848,6 +2856,7 @@ ${esc(navigator.userAgent)}</pre></details>
     parts.push(this._hass.locale?.language || this._hass.language || "");
     parts.push(this._hass.themes?.darkMode ? "d" : "l");
     parts.push("dq" + (this._dqVer || 0));
+    parts.push("hd" + (this._healthDismissed() || 0));
     for (const k of CAR_OWN_KEYS) {
       const v = this._config.entities?.[k];
       for (const id of (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [])) {
@@ -4763,18 +4772,52 @@ ${esc(navigator.userAgent)}</pre></details>
   }
 
   /** Control failures (commands the inverter didn't follow) and conflicts (settings changed outside Predbat), last 24 h. */
+  /** Axle VPP event windows (current and past) as [start, end] ms. While Axle runs the battery,
+   *  the inverter not following Predbat, or settings changing under it, is expected. */
+  _axleWindows() {
+    const st = this._st("axle_event");
+    if (!st) return [];
+    const a = st.attributes || {};
+    const all = [...(Array.isArray(a.event_current) ? a.event_current : []), ...(Array.isArray(a.event_history) ? a.event_history : [])];
+    return all.map((e) => [this._tsOf(e?.start_time), this._tsOf(e?.end_time)]).filter(([s, e]) => s && e && e > s);
+  }
+
+  _healthKey() { return "predbat-card:health-dismissed:" + (this._config.prefix || "predbat"); }
+  _healthDismissed() {
+    try { return Number(window.localStorage.getItem(this._healthKey())) || 0; } catch (e) { return this._healthDismissMem || 0; }
+  }
+  _setHealthDismissed(ts) {
+    this._healthDismissMem = ts;
+    try { window.localStorage.setItem(this._healthKey(), String(ts)); } catch (e) { /* storage blocked: keep it for this page */ }
+  }
+
   _health() {
     if (this._config.show_health === false) return null;
     const f = this._st("control_failures"), c = this._st("control_conflicts");
     if (!f && !c) return null;
     const since = Date.now() - 24 * 3600e3;
-    const fe = (Array.isArray(f?.attributes?.events) ? f.attributes.events : [])
-      .map((e) => ({ ...e, ts: this._tsOf(e.at) })).filter((e) => e.ts && e.ts >= since);
-    const ce = (Array.isArray(c?.attributes?.events) ? c.attributes.events : [])
-      .map((e) => ({ ...e, ts: this._tsOf(e.at) })).filter((e) => e.ts && e.ts >= since);
-    const nf = num(f?.state) ?? fe.length, nc = num(c?.state) ?? ce.length;
+    // Problems during an Axle event (and for 15 min after, while the inverter hands back) are Axle's doing
+    const win = this._config.health_ignore_axle === false ? [] : this._axleWindows();
+    const inAxle = (s, e) => win.some(([a, b]) => s <= b + 15 * 60e3 && (e ?? s) >= a - 5 * 60e3);
+    let axleN = 0;
+    const keep = (e) => {
+      if (!e.ts || e.ts < since) return false;
+      const s0 = this._tsOf(e.slot_start), s1 = this._tsOf(e.slot_end);
+      if (win.length && (inAxle(e.ts) || (s0 && inAxle(s0, s1 || s0)))) { axleN++; return false; }
+      return true;
+    };
+    const fe0 = (Array.isArray(f?.attributes?.events) ? f.attributes.events : []).map((e) => ({ ...e, ts: this._tsOf(e.at) }));
+    const ce0 = (Array.isArray(c?.attributes?.events) ? c.attributes.events : []).map((e) => ({ ...e, ts: this._tsOf(e.at) }));
+    const fBefore = axleN; const fe = fe0.filter(keep); const fAxle = axleN - fBefore;
+    const cBefore = axleN; const ce = ce0.filter(keep); const cAxle = axleN - cBefore;
+    // The 24 h counts can include events the lists no longer hold; take Axle's share off them
+    let nf = num(f?.state) ?? fe0.length, nc = num(c?.state) ?? ce0.length;
+    nf = Math.max(fe.length, nf - fAxle); nc = Math.max(ce.length, nc - cAxle);
+    // Dismissed: stay hidden until something newer than the dismissed one turns up
+    const newest = Math.max(0, ...fe.map((e) => e.ts), ...ce.map((e) => e.ts));
     if (!nf && !nc) return null;
-    return { nf: Math.max(0, Math.round(nf)), nc: Math.max(0, Math.round(nc)), fe, ce };
+    if (newest && newest <= this._healthDismissed()) return null;
+    return { nf: Math.max(0, Math.round(nf)), nc: Math.max(0, Math.round(nc)), fe, ce, axleN, newest };
   }
 
   _renderHealthChip() {
@@ -4814,6 +4857,8 @@ ${esc(navigator.userAgent)}</pre></details>
     return `<details class="warn dq health ${h.nf ? "bad" : ""}" ${this._healthOpen ? "open" : ""}>
         <summary><ha-icon icon="mdi:battery-alert"></ha-icon><span><b>${esc(t("health_summary", { n: h.nf + h.nc }))}</b>${bits.length ? " · " + esc(bits.join(" · ")) : ""}</span></summary>
         ${list ? `<ul class="dq-list">${list}</ul>` : ""}${more}${hints}
+        ${h.axleN ? `<div class="muted">${esc(t("health_axle_hidden", { n: h.axleN }))}</div>` : ""}
+        ${h.newest ? `<div class="health-actions"><button class="dq-dismiss" data-action="health-dismiss" title="${esc(t("health_dismiss_title"))}">${esc(t("health_dismiss"))}</button></div>` : ""}
       </details>`;
   }
 
@@ -5734,6 +5779,13 @@ ${esc(navigator.userAgent)}</pre></details>
     root.querySelectorAll("details.health").forEach((d) => {
       d.addEventListener("toggle", () => { this._healthOpen = d.open; });
     });
+    root.querySelectorAll('[data-action="health-dismiss"]').forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const h = this._health();
+        if (h && h.newest) { this._setHealthDismissed(h.newest); this._healthOpen = false; this._sig = null; this._safeRender(); }
+      });
+    });
     const tg = root.querySelector('[data-action="toggle-table"]');
     if (tg) tg.addEventListener("click", () => { this._showTable = !this._showTable; this._safeRender(); });
   }
@@ -5812,6 +5864,7 @@ class PredbatCardEditor extends HTMLElement {
       ], true),
       section(t("sec_sections"), "mdi:view-dashboard-outline", [
         grid(bool("show_header"), bool("show_overview"), bool("show_timeline"), bool("show_actions"), bool("show_table"), bool("show_health")),
+        bool("health_ignore_axle"),
         { name: "max_actions", selector: { number: { min: 1, max: 12, step: 1, mode: "box" } } },
       ]),
       section(t("sec_charts"), "mdi:chart-line", [
