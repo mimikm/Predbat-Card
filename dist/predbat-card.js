@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.5.3";
+const CARD_VERSION = "0.5.4";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -1233,6 +1233,10 @@ Object.assign(TRANSLATIONS.en, { health_axle_hidden: "{n} more during Axle VPP e
 Object.assign(TRANSLATIONS.pl, { health_axle_hidden: "{n} więcej podczas zdarzeń Axle VPP, nieliczone", health_dismiss: "Ukryj", health_dismiss_title: "Ukryj do czasu pojawienia się nowego problemu", ed_health_ignore_axle: "Pomijaj problemy ze sterowaniem podczas zdarzeń Axle VPP" });
 Object.assign(TRANSLATIONS.es, { health_axle_hidden: "{n} más durante eventos de Axle VPP, no contados", health_dismiss: "Ocultar", health_dismiss_title: "Ocultar hasta que aparezca un problema nuevo", ed_health_ignore_axle: "Ignorar problemas de control durante eventos de Axle VPP" });
 Object.assign(TRANSLATIONS.de, { health_axle_hidden: "{n} weitere während Axle-VPP-Events, nicht gezählt", health_dismiss: "Ausblenden", health_dismiss_title: "Ausblenden, bis ein neues Problem auftritt", ed_health_ignore_axle: "Steuerungsprobleme während Axle-VPP-Events ignorieren" });
+Object.assign(TRANSLATIONS.en, { hist_so_far: "So far" });
+Object.assign(TRANSLATIONS.pl, { hist_so_far: "Do teraz" });
+Object.assign(TRANSLATIONS.es, { hist_so_far: "Hasta ahora" });
+Object.assign(TRANSLATIONS.de, { hist_so_far: "Bisher" });
 Object.assign(TRANSLATIONS.en, { ed_merge_car_actions: "Join back-to-back car charging slots" });
 Object.assign(TRANSLATIONS.pl, { ed_merge_car_actions: "Łącz kolejne sloty ładowania samochodu" });
 Object.assign(TRANSLATIONS.es, { ed_merge_car_actions: "Unir franjas de carga del coche seguidas" });
@@ -4900,13 +4904,27 @@ ${esc(navigator.userAgent)}</pre></details>
       const d = date || dateOf(plan.rows[Math.floor(plan.rows.length / 2)].t);
       add(d, { plan, summary: raw.billing_summary && typeof raw.billing_summary === "object" ? raw.billing_summary : null });
     };
-    addPlan(this._st("cost_yesterday")?.attributes?.json, null);
-    const ph = parse(this._st("plan_history")?.attributes?.days);
-    if (ph) for (const [d, json] of Object.entries(ph)) addPlan(json, /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
-    const bd = parse(this._st("billing")?.attributes?.days);
     const today = dateOf(Date.now());
+    // predbat.cost_yesterday holds yesterday AND today so far (Predbat's "Yesterday + today" view): split it by day
+    const yRaw = parse(this._st("cost_yesterday")?.attributes?.json);
+    if (yRaw && Array.isArray(yRaw.rows) && yRaw.rows.length) {
+      const plan = this._planFrom(yRaw);
+      const byDay = new Map();
+      for (const r of plan.rows) { const k = dateOf(r.t); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(r); }
+      // row totals run from the start of the replay, so each later day's cost starts from where the day before ended
+      let base = 0;
+      for (const [k, rows] of [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+        const isToday = k === today;
+        add(k, { plan: { ...plan, rows, costBase: base }, summary: !isToday && yRaw.billing_summary && typeof yRaw.billing_summary === "object" ? yRaw.billing_summary : null, live: isToday });
+        const last = rows[rows.length - 1];
+        if (last.total !== null && last.cost !== null) base = last.total + last.cost;
+      }
+    }
+    const ph = parse(this._st("plan_history")?.attributes?.days);
+    if (ph) for (const [d, json] of Object.entries(ph)) if (d !== today && !(map.get(d)?.plan)) addPlan(json, /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null);
+    const bd = parse(this._st("billing")?.attributes?.days);
     if (bd) for (const [d, s] of Object.entries(bd)) if (d < today && s && typeof s === "object") add(d, { bill: s });
-    const days = [...map.values()].filter((x) => x.date < today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
+    const days = [...map.values()].filter((x) => x.date <= today).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 9);
     this._histCache = { key, days };
     return days;
   }
@@ -4938,7 +4956,7 @@ ${esc(navigator.userAgent)}</pre></details>
     const rows = plan.rows;
     if (!rows.length) return null;
     const last = rows[rows.length - 1];
-    if (last.total !== null && last.cost !== null) return (last.total + last.cost) * 100;
+    if (last.total !== null && last.cost !== null) return (last.total + last.cost - (plan.costBase || 0)) * 100;
     const sum = rows.reduce((a, r) => a + (r.cost || 0), 0);
     return rows.some((r) => r.cost !== null) ? sum * 100 : null;
   }
@@ -4949,13 +4967,14 @@ ${esc(navigator.userAgent)}</pre></details>
     const days = this._historyDays();
     if (!days.length) return { empty: t("hist_none") };
     let sel = days.findIndex((d) => d.date === this._histDay);
-    if (sel < 0) sel = 0;
+    // open on the last whole day; today so far is one tap away
+    if (sel < 0) sel = Math.max(0, days.findIndex((d) => !d.live));
     const d = days[sel];
     const money = (v) => (v === null ? "–" : this._money(v, cur));
     const dayLabel = (x) => {
       const dt = new Date(x.date + "T12:00:00");
       const ago = Math.round((new Date().setHours(12, 0, 0, 0) - dt.getTime()) / 86400e3);
-      return ago === 1 ? t("yesterday") : this._timeFmt({ weekday: "short", day: "numeric" }).format(dt);
+      return x.live || ago === 0 ? t("today") : ago === 1 ? t("yesterday") : this._timeFmt({ weekday: "short", day: "numeric" }).format(dt);
     };
     // the week: one chip per day with its bill (or Predbat's cost when the bill isn't in yet)
     const chips = `<span class="pv-days hist-days">${days.map((x) => {
@@ -4965,7 +4984,7 @@ ${esc(navigator.userAgent)}</pre></details>
     }).join("")}</span>`;
     const m = this._histMoney(d);
     const stats = [];
-    if (m.predbat !== null) stats.push(`<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t("hist_predbat"))} <b>${esc(money(m.predbat))}</b></span>`);
+    if (m.predbat !== null) stats.push(`<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t(d.live ? "hist_so_far" : "hist_predbat"))} <b>${esc(money(m.predbat))}</b></span>`);
     if (m.billed !== null) stats.push(`<span>${esc(m.supplier ? t("hist_billed_by", { v: m.supplier }) : t("hist_billed"))} <b>${esc(money(m.billed))}</b>${m.diff !== null && Math.abs(m.diff) >= 0.5 ? ` <span class="${m.diff > 0 ? "neg" : "pos"}">(${m.diff > 0 ? "+" : ""}${esc(money(m.diff))})</span>` : ""}</span>`);
     else if (d.bill && !d.bill.complete) stats.push(`<span class="muted">${esc(t("hist_bill_pending"))}</span>`);
     if (m.credits) stats.push(`<span>${esc(t("hist_credits"))} <b>${esc(money(m.credits))}</b></span>`);
@@ -4973,7 +4992,7 @@ ${esc(navigator.userAgent)}</pre></details>
     if (m.savingPts) stats.push(`<span>${esc(t("hist_saving", { n: Math.round(m.savingPts) }))}</span>`);
     // the whole week, where both figures are known
     let wb = 0, wp = 0, wn = 0;
-    for (const x of days) { const mm = this._histMoney(x); if (mm.billed !== null && mm.predbat !== null) { wb += mm.billed; wp += mm.predbat; wn++; } }
+    for (const x of days) { if (x.live) continue; const mm = this._histMoney(x); if (mm.billed !== null && mm.predbat !== null) { wb += mm.billed; wp += mm.predbat; wn++; } }
     if (wn > 1) stats.push(`<span class="muted">${esc(t("hist_week", { n: wn, b: money(wb), p: money(wp) }))}</span>`);
 
     if (!d.plan) {
@@ -4996,7 +5015,8 @@ ${esc(navigator.userAgent)}</pre></details>
     const { X, padL, padT, iw, ih } = f;
     const Y = (p) => padT + (1 - Math.max(0, Math.min(100, p)) / 100) * ih;
     const rates = rows.filter((r) => r.imp !== null).map((r) => r.imp);
-    const rMin = Math.min(0, ...rates), rMax = Math.max(1, ...rates) * 1.1;
+    const expRates = rows.filter((r) => r.exp !== null).map((r) => r.exp);
+    const rMin = Math.min(0, ...rates, ...expRates), rMax = Math.max(1, ...rates, ...expRates) * 1.1;
     const YR = (r) => padT + (1 - (r - rMin) / (rMax - rMin)) * ih;
     const parts = [];
     this._planBands(f, parts, 0.16, rows);
@@ -5013,6 +5033,15 @@ ${esc(navigator.userAgent)}</pre></details>
         p += p ? `V${y}H${X(r.end).toFixed(1)}` : `M${X(r.t).toFixed(1)},${y}H${X(r.end).toFixed(1)}`;
       }
       parts.push(`<path d="${p}" fill="none" stroke="var(--pb-rate)" stroke-width="1.4" opacity=".75" class="l-rate"/>`);
+      if (expRates.length) {
+        let q = "";
+        for (const r of rows) {
+          if (r.exp === null) continue;
+          const y = YR(r.exp).toFixed(1);
+          q += q ? `V${y}H${X(r.end).toFixed(1)}` : `M${X(r.t).toFixed(1)},${y}H${X(r.end).toFixed(1)}`;
+        }
+        parts.push(`<path d="${q}" fill="none" stroke="var(--pb-export)" stroke-width="1.4" opacity=".8" class="l-exp"/>`);
+      }
       for (const r of [rMax / 1.1, (rMax / 1.1 + rMin) / 2, rMin]) {
         parts.push(`<text class="axis" x="${padL + iw + 5}" y="${(YR(r) + 4).toFixed(1)}" style="fill:var(--pb-rate)">${esc(Math.round(r) + cur.minor)}</text>`);
       }
@@ -5024,10 +5053,15 @@ ${esc(navigator.userAgent)}</pre></details>
       parts.push(`<path d="${line}L${X(pts[pts.length - 1].t).toFixed(1)},${Y(0)}L${X(pts[0].t).toFixed(1)},${Y(0)}Z" fill="url(#phg)"/>`);
       parts.push(`<path d="${line}" fill="none" stroke="var(--pb-accent)" stroke-width="2" stroke-linejoin="round" class="l-best"/>`);
     }
+    if (d.live) {
+      const xn = X(Date.now()).toFixed(1);
+      parts.push(`<line x1="${xn}" x2="${xn}" y1="${padT}" y2="${padT + ih}" stroke="var(--pb-muted)" stroke-dasharray="3 3" opacity=".8"/><text class="axis" x="${xn}" y="${padT - 3}" text-anchor="middle">${esc(t("now"))}</text>`);
+    }
     parts.push(this._hoverParts(f));
     const legend = chips + stats.join("") +
       `<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t("hist_soc"))}</span>` +
-      (rates.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "");
+      (rates.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "") +
+      (expRates.length ? `<span><i class="line" style="--c:var(--pb-export)"></i>${esc(t("export_rate"))}</span>` : "");
     const hover = {
       f,
       pick: (tm) => {
@@ -5035,6 +5069,7 @@ ${esc(navigator.userAgent)}</pre></details>
         const lines = [`<div><b>${esc(dayLabel(d))} ${esc(this._hm(r.t))}–${esc(this._hm(r.end))}</b></div>`];
         if (r.soc !== null) lines.push(`<div class="row"><span>${esc(t("hist_soc"))}</span><b>${Math.round(r.soc)}%</b></div>`);
         if (r.imp !== null) lines.push(`<div class="row"><span>${esc(t("import"))}</span><span>${esc(this._rate(r.imp, cur))}</span></div>`);
+        if (r.exp !== null) lines.push(`<div class="row"><span>${esc(t("export"))}</span><span>${esc(this._rate(r.exp, cur))}</span></div>`);
         if (r.cost !== null) lines.push(`<div class="row"><span>${esc(t("hist_predbat"))}</span><span>${esc(money(r.cost * 100))}</span></div>`);
         if (r.billed !== null) lines.push(`<div class="row"><span>${esc(t("hist_billed"))}</span><b>${esc(money(r.billed * 100))}</b></div>`);
         lines.push(this._tipState(r));

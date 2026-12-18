@@ -31,7 +31,7 @@ A Home Assistant Lovelace card that shows what [Predbat](https://github.com/spri
 - **Carbon intensity** – when Predbat's carbon option is on: a Grid carbon tile and a Carbon tab with the grid's carbon intensity per slot, the cleanest hour and the plan's total.
 - **Per-inverter breakdown** – with two or more inverters, each one's battery level, charging or discharging power and solar power, and which inverters Predbat's balancing is holding back.
 - **Energy rates chart** – import and export rates as step lines with charge/export windows shaded. Rates set by hand or by an event (such as a saving session) and Predbat's estimated future rates are marked.
-- **History** – a History tab with past days: what Predbat planned and did (battery level, plan states, rates) next to what your supplier actually **billed**, with credits, Axle VPP payments and saving session points, plus a week total. See [History and control health](#history-and-control-health).
+- **History** – a History tab with today so far and past days: what Predbat planned and did (battery level, plan states, rates) next to what your supplier actually **billed**, with credits, Axle VPP payments and saving session points, plus a week total. See [History and control health](#history-and-control-health).
 - **Control health** – a header chip and notice when the inverter didn't follow Predbat's commands, or a setting Predbat controls was changed by something else, in the last 24 hours.
 - **Why each slot** – hover a chart or an upcoming action to see why Predbat chose that slot, in Predbat's own words.
 - **Poor and good solar** – a band on the battery chart showing where the battery would be with poor or good solar.
@@ -598,8 +598,8 @@ entities:
 
 Recent versions of Predbat publish more about what already happened. The card picks these up automatically. With an older Predbat, none of this appears and the card looks as before.
 
-**History tab.** Pick a day from the chips under the chart (yesterday and up to a week back). Each chip shows that day's bill, or Predbat's own cost while the bill isn't in yet. For the selected day you see:
-- Predbat's replay of the day: battery level, plan states (charge, hold, export) and the import rate, with a tooltip for each half hour;
+**History tab.** Pick a day from the chips under the chart: **Today** (what has happened since midnight), yesterday, and up to a week back. Each chip shows that day's bill, or Predbat's own cost while the bill isn't in yet. Today shows the cost so far and a *Now* marker. For the selected day you see:
+- Predbat's replay of the day: battery level, plan states (charge, hold, export) and the import and export rates, with a tooltip for each half hour;
 - **Predbat** (what it worked out the day cost) against **Billed** (what your supplier actually charged), and the difference;
 - credits paid back later, Axle VPP payments and Octopus saving session points, when there are any;
 - a total for the days where both figures are known.
@@ -699,6 +699,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.5.1 | Charge and export power in upcoming actions and the full plan table |
 | 0.5.2 | Octopus Intelligent: charge target read as charge to add when the charger is linked (#9), ready-by time from Octopus's target time (#10) |
 | 0.5.3 | Control health ignores problems during Axle VPP events and has a Dismiss button (#11) |
+| 0.5.4 | History tab: Today so far, export rate line (#12) |
 
 ### 🔜 0.4.x – More of Predbat's data
 
