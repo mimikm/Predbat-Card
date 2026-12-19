@@ -3,7 +3,7 @@
  * https://github.com/mimikm/Predbat-Card
  * MIT License
  */
-const CARD_VERSION = "0.5.4";
+const CARD_VERSION = "0.5.5";
 const CARD_TAG = "predbat-card";
 const EDITOR_TAG = "predbat-card-editor";
 
@@ -1237,6 +1237,10 @@ Object.assign(TRANSLATIONS.en, { hist_so_far: "So far" });
 Object.assign(TRANSLATIONS.pl, { hist_so_far: "Do teraz" });
 Object.assign(TRANSLATIONS.es, { hist_so_far: "Hasta ahora" });
 Object.assign(TRANSLATIONS.de, { hist_so_far: "Bisher" });
+Object.assign(TRANSLATIONS.en, { ed_battery_chart_start: "Battery chart starts", bstart_now: "Now", bstart_midnight: "Midnight (today so far, then the plan)", ed_show_battery_pv: "Solar on battery chart", ed_solar_max_kw: "Solar chart top (kW, blank = automatic)", bat_actual: "Actual so far" });
+Object.assign(TRANSLATIONS.pl, { ed_battery_chart_start: "Wykres baterii zaczyna się", bstart_now: "Teraz", bstart_midnight: "O północy (dziś do teraz, potem plan)", ed_show_battery_pv: "PV na wykresie baterii", ed_solar_max_kw: "Góra wykresu PV (kW, puste = automatycznie)", bat_actual: "Rzeczywisty do teraz" });
+Object.assign(TRANSLATIONS.es, { ed_battery_chart_start: "El gráfico de batería empieza", bstart_now: "Ahora", bstart_midnight: "Medianoche (hoy hasta ahora, luego el plan)", ed_show_battery_pv: "Solar en el gráfico de batería", ed_solar_max_kw: "Máximo del gráfico solar (kW, vacío = automático)", bat_actual: "Real hasta ahora" });
+Object.assign(TRANSLATIONS.de, { ed_battery_chart_start: "Batteriediagramm beginnt", bstart_now: "Jetzt", bstart_midnight: "Mitternacht (heute bisher, dann der Plan)", ed_show_battery_pv: "Solar im Batteriediagramm", ed_solar_max_kw: "Solardiagramm-Maximum (kW, leer = automatisch)", bat_actual: "Tatsächlich bisher" });
 Object.assign(TRANSLATIONS.en, { ed_merge_car_actions: "Join back-to-back car charging slots" });
 Object.assign(TRANSLATIONS.pl, { ed_merge_car_actions: "Łącz kolejne sloty ładowania samochodu" });
 Object.assign(TRANSLATIONS.es, { ed_merge_car_actions: "Unir franjas de carga del coche seguidas" });
@@ -1675,6 +1679,9 @@ const DEFAULT_CONFIG = {
   show_carbon: "auto",
   show_load_forecast: true,
   show_grid_pv: true,
+  show_battery_pv: false,
+  battery_chart_start: "now",
+  solar_max_kw: null,
   next_include_hold: false,
   show_history: "auto",
   show_health: true,
@@ -4318,8 +4325,11 @@ ${esc(navigator.userAgent)}</pre></details>
         if (kwh !== null) act.set(p, { kwh, kw: kwh / ((b - p.t) / 3600e3), end: b });
       }
     }
-    const maxV = Math.max(0.5, ...pts.map((p) => Math.max(main(p), p.v, p.v90 ?? 0, p.v10 ?? 0, act.get(p)?.kw ?? 0))) * 1.12;
-    const step = this._niceStep(maxV / 1.12);
+    const dataMax = Math.max(0.5, ...pts.map((p) => Math.max(main(p), p.v, p.v90 ?? 0, p.v10 ?? 0, act.get(p)?.kw ?? 0)));
+    // a fixed top (solar_max_kw, e.g. the panels' peak) keeps the scale the same from day to day
+    const setMax = num(this._config.solar_max_kw);
+    const maxV = setMax && setMax > 0 ? Math.max(setMax, dataMax) : dataMax * 1.12;
+    const step = this._niceStep(setMax && setMax > 0 ? maxV : maxV / 1.12);
     const Y = (v) => padT + (1 - Math.max(0, v) / maxV) * ih;
     const parts = [];
     for (let v = 0; v <= maxV + 1e-9; v += step) {
@@ -5266,14 +5276,33 @@ ${esc(navigator.userAgent)}</pre></details>
     const showRates = c.show_rates !== false;
     const showExportRate = c.show_export_rate === true;
     const H = Math.round(190 + (this._scale() - 1) * 50);
-    const f = this._frame(W, H, { padL: 34, padR: showRates || showExportRate ? 40 : 10 });
+    // From midnight: today so far (Predbat's replay of what happened) then the plan, over `hours` from midnight
+    const fromMid = c.battery_chart_start === "midnight";
+    const mid = new Date(now); mid.setHours(0, 0, 0, 0);
+    const from = fromMid ? mid.getTime() : now;
+    const to = fromMid ? from + (horizon - now) : horizon;
+    const f = this._frame(W, H, { padL: 34, padR: showRates || showExportRate ? 40 : 10, from, to });
     const { X, padL, padT, iw, ih } = f;
+    const past = fromMid ? ((this._historyDays().find((d) => d.live)?.plan?.rows) || []).filter((r) => r.t < now) : [];
 
-    const inWin = (s) => s.filter((p) => p[0] >= now - 10 * 60e3 && p[0] <= horizon);
+    const inWin = (s) => s.filter((p) => p[0] >= now - 10 * 60e3 && p[0] <= to);
+    const win = (series) => {
+      const out = [];
+      for (let i = 0; i < series.length; i++) {
+        const p = series[i], nxt = series[i + 1];
+        if (p[0] > to) break;
+        if (nxt && nxt[0] <= now) continue;
+        out.push(p);
+      }
+      return out;
+    };
+    // rates: the past from the replay, then Predbat's rates from now on
+    const pastRates = (k) => past.filter((r) => r[k] !== null).map((r) => [r.t, r[k]]);
+    const withPast = (k, ser) => (past.length ? [...pastRates(k), ...ser.filter((p) => p[0] >= now - 30 * 60e3 && p[0] >= (past[past.length - 1].end || now) - 1)] : ser);
     const best = inWin(seriesFrom(this._st("soc_best")?.attributes?.results));
     const base = c.show_base !== false ? inWin(seriesFrom(this._st("soc_base")?.attributes?.results)) : [];
-    const rates = showRates ? this._windowSeries(seriesFrom(this._st("rates")?.attributes?.results)) : [];
-    const exportRates = showExportRate ? this._windowSeries(seriesFrom(this._st("rates_export")?.attributes?.results)) : [];
+    const rates = showRates ? withPast("imp", win(seriesFrom(this._st("rates")?.attributes?.results))) : [];
+    const exportRates = showExportRate ? withPast("exp", win(seriesFrom(this._st("rates_export")?.attributes?.results))) : [];
     if (!best.length) return { empty: t("no_forecast", { e: this._eid("soc_best") }) };
 
     const maxK = socMax || Math.max(...best.map((p) => p[1]), ...base.map((p) => p[1]), 1);
@@ -5288,10 +5317,31 @@ ${esc(navigator.userAgent)}</pre></details>
     const YR = (r) => padT + (1 - (r - rMin) / (rMax - rMin)) * ih;
 
     const parts = [];
-    this._planBands(f, parts);
+    if (past.length) this._planBands(f, parts, 0.1, past.map((r) => ({ ...r, end: Math.min(r.end, now) })).filter((r) => r.end > r.t));
+    this._planBands(f, parts, 0.16, fromMid ? this._stateRows().map((r) => ({ ...r, t: Math.max(r.t, now) })).filter((r) => r.end > r.t) : null);
     for (const g of [0, 25, 50, 75, 100]) {
       parts.push(`<line class="grid" x1="${padL}" x2="${padL + iw}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" ${g === 0 || g === 100 ? "" : 'stroke-dasharray="2 4"'}/>`);
       if (g % 50 === 0) parts.push(`<text class="axis" x="${padL - 6}" y="${(Y(g) + 4).toFixed(1)}" text-anchor="end">${g}%</text>`);
+    }
+    // Solar on the battery chart: kW from the plan's solar per slot (the replay's actual solar before now), on its own scale
+    const pvShown = c.show_battery_pv === true;
+    let pvPts = [], pvMax = 0;
+    if (pvShown) {
+      const kw = (r) => (r.pv !== null && r.end > r.t ? r.pv / ((r.end - r.t) / 3600e3) : null);
+      const fut = this._ctx.rows.filter((r) => r.end > now && r.t < to);
+      pvPts = [...past, ...fut].map((r) => [Math.max(r.t, from), Math.min(r.end, to), kw(r), r.t < now && r.end <= now]).filter((p) => p[2] !== null && p[1] > p[0]);
+      const setMax = num(c.solar_max_kw);
+      const dmax = Math.max(0, ...pvPts.map((p) => p[2]));
+      pvMax = setMax && setMax > 0 ? Math.max(setMax, dmax) : Math.max(0.5, dmax * 1.15);
+      if (dmax > 0.01) {
+        const YP = (v) => padT + (1 - Math.min(1, v / pvMax)) * ih;
+        let d = "";
+        for (const p of pvPts) d += `${d ? "L" : "M"}${X(p[0]).toFixed(1)},${YP(p[2]).toFixed(1)}L${X(p[1]).toFixed(1)},${YP(p[2]).toFixed(1)}`;
+        const x0 = X(pvPts[0][0]).toFixed(1), x1 = X(pvPts[pvPts.length - 1][1]).toFixed(1);
+        parts.push(`<path d="${d}L${x1},${padT + ih}L${x0},${padT + ih}Z" fill="var(--pb-pv)" opacity=".22" class="l-pv-area"/>`);
+        parts.push(`<path d="${d}" fill="none" stroke="var(--pb-pv)" stroke-width="1.3" opacity=".9" class="l-pv"/>`);
+        parts.push(`<text class="axis" x="${padL + 4}" y="${padT + 10}" style="fill:var(--pb-pv)">${esc((pvMax < 10 ? pvMax.toFixed(1) : Math.round(pvMax)) + " kW")}</text>`);
+      } else pvPts = [];
     }
     const reserve = num(this._ctx.plan.raw?.reserve);
     if (reserve && maxK) {
@@ -5311,6 +5361,17 @@ ${esc(navigator.userAgent)}</pre></details>
       for (const r of [rMax / 1.1, (rMax / 1.1 + rMin) / 2, rMin]) {
         parts.push(`<text class="axis" x="${padL + iw + 5}" y="${(YR(r) + 4).toFixed(1)}" style="fill:${axisColor}">${esc(Math.round(r) + cur.minor)}</text>`);
       }
+    }
+    // today so far: what the battery actually did
+    const pastSoc = past.filter((r) => r.soc !== null);
+    if (pastSoc.length > 1) {
+      const pl = pastSoc.map((r, i) => `${i ? "L" : "M"}${X(r.t).toFixed(1)},${Y(r.soc).toFixed(1)}`).join("") + `L${X(now).toFixed(1)},${Y(toPct(best[0][1])).toFixed(1)}`;
+      parts.push(`<path d="${pl}L${X(now).toFixed(1)},${Y(0)}L${X(pastSoc[0].t).toFixed(1)},${Y(0)}Z" fill="var(--pb-accent)" opacity=".08"/>`);
+      parts.push(`<path d="${pl}" fill="none" stroke="var(--pb-accent)" stroke-width="2" stroke-linejoin="round" opacity=".55" class="l-actual"/>`);
+    }
+    if (fromMid) {
+      const xn = X(now).toFixed(1);
+      parts.push(`<line x1="${xn}" x2="${xn}" y1="${padT}" y2="${padT + ih}" stroke="var(--pb-muted)" stroke-dasharray="3 3" opacity=".8"/>`);
     }
     if (base.length > 1) {
       const d = base.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(toPct(p[1])).toFixed(1)}`).join("");
@@ -5344,6 +5405,8 @@ ${esc(navigator.userAgent)}</pre></details>
 
     const legend = [
       `<span><i class="line" style="--c:var(--pb-accent)"></i>${esc(t("best"))}</span>`,
+      pastSoc.length > 1 ? `<span><i class="line" style="--c:color-mix(in srgb, var(--pb-accent) 55%, transparent)"></i>${esc(t("bat_actual"))}</span>` : "",
+      pvPts.length ? `<span><i style="--c:color-mix(in srgb, var(--pb-pv) 45%, transparent)"></i>${esc(t("solar"))}</span>` : "",
       base.length ? `<span><i class="dash" style="--c:var(--pb-muted)"></i>${esc(t("base"))}</span>` : "",
       rates.length ? `<span><i class="line" style="--c:var(--pb-rate)"></i>${esc(t("rate"))}</span>` : "",
       exportRates.length ? `<span><i class="line" style="--c:var(--pb-export)"></i>${esc(t("export_rate"))}</span>` : "",
@@ -5355,6 +5418,17 @@ ${esc(navigator.userAgent)}</pre></details>
     const hover = {
       f,
       pick: (tm) => {
+        const pvAt = (x) => { const p = pvPts.find((q) => q[0] <= x && q[1] > x); return p ? `<div class="row"><span>${esc(t("solar"))}</span><span>${p[2].toFixed(2)} kW</span></div>` : ""; };
+        if (tm < now - 60e3 && pastSoc.length) {
+          const r = past.find((x) => x.t <= tm && x.end > tm) || past[past.length - 1];
+          const lines = [this._tipHead(r.t)];
+          if (r.soc !== null) lines.push(`<div class="row"><span>${esc(t("bat_actual"))}</span><b>${Math.round(r.soc)}%</b></div>`);
+          if (r.imp !== null && showRates) lines.push(`<div class="row"><span>${esc(t("import"))}</span><span>${esc(this._rate(r.imp, cur))}</span></div>`);
+          if (r.exp !== null && showExportRate) lines.push(`<div class="row"><span>${esc(t("export_rate"))}</span><span>${esc(this._rate(r.exp, cur))}</span></div>`);
+          lines.push(pvAt(tm));
+          lines.push(this._tipState(r));
+          return { x: X(Math.min(Math.max(tm, r.t), now)), y: Y(r.soc ?? 0), html: lines.join(""), color: "var(--pb-accent)" };
+        }
         const b = nearest(best, tm);
         if (!b) return null;
         const bs = nearest(base, b[0]);
@@ -5372,6 +5446,7 @@ ${esc(navigator.userAgent)}</pre></details>
         if (sc && (sc["10"] || sc["90"])) {
           lines.push(`<div class="row muted"><span>${esc(t("scen_low"))} / ${esc(t("scen_high"))}</span><span>${sc["10"] ? Math.round(num(sc["10"][0])) + "%" : "–"} / ${sc["90"] ? Math.round(num(sc["90"][0])) + "%" : "–"}</span></div>`);
         }
+        lines.push(pvAt(b[0]));
         lines.push(this._tipState(row));
         return { x: X(b[0]), y: Y(toPct(b[1])), html: lines.join(""), color: "var(--pb-accent)" };
       },
@@ -5906,6 +5981,8 @@ class PredbatCardEditor extends HTMLElement {
         grid(bool("show_chart"), bool("show_grid_chart"), bool("show_rates_chart"), bool("show_car_chart"), bool("show_base"), bool("show_rates"),
           bool("show_export_rate"), bool("show_load_forecast"), bool("show_grid_pv"), bool("show_scenarios"), bool("show_reasons")),
         select("show_history", ["auto", "on", "off"], "show_"),
+        grid(select("battery_chart_start", ["now", "midnight"], "bstart_"), bool("show_battery_pv")),
+        { name: "solar_max_kw", selector: { number: { min: 0, max: 100, step: 0.1, mode: "box", unit_of_measurement: "kW" } } },
         grid(select("chart_layout", ["tabs", "stacked"], "layout_"),
           { name: "hours", selector: { number: { min: 4, max: 48, step: 1, mode: "box", unit_of_measurement: "h" } } }),
       ]),

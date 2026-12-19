@@ -153,6 +153,9 @@ The **Entity check** at the bottom shows how many entities were found. It opens 
 | `show_base` | `true` | Baseline SoC line on the chart. |
 | `show_rates` | `true` | Import rate line on the battery chart. |
 | `show_export_rate` | `false` | Export rate line on the battery chart, alongside or instead of the import rate. |
+| `battery_chart_start` | `now` | `midnight` starts the battery chart at midnight: today so far (what the battery actually did, from Predbat's replay) and then the plan, over `hours` from midnight. With `hours: 48` you see today and tomorrow. Needs a Predbat that publishes `predbat.cost_yesterday`. |
+| `show_battery_pv` | `false` | Solar (kW) on the battery chart, on its own scale (shown top left). Before now, in `midnight` mode, it's the solar you actually had. |
+| `solar_max_kw` | auto | Fixes the top of the solar scale (e.g. your panels' peak), so it stays the same from day to day. Used by the Solar tab and the solar on the battery chart. |
 | `show_scenarios` | `true` | Band on the battery chart between Predbat's poor-solar and good-solar outcomes (its PV10/PV90 scenarios). |
 | `show_reasons` | `true` | Why Predbat chose each slot, in chart tooltips and upcoming actions. |
 | `show_history` | `auto` | History tab. `auto` shows it when Predbat has published past days or your bill. |
@@ -280,6 +283,9 @@ chart_layout: tabs       # tabs | stacked
 show_base: true          # baseline line on the battery chart
 show_rates: true         # import rate line on the battery chart
 show_export_rate: false  # export rate line on the battery chart
+battery_chart_start: now # now | midnight – midnight shows today so far, then the plan
+show_battery_pv: false   # solar on the battery chart
+solar_max_kw:            # fixed top for the solar scale, e.g. 5
 show_scenarios: true     # poor/good solar band on the battery chart
 show_reasons: true       # why Predbat chose each slot
 show_history: auto       # auto | on | off – History tab
@@ -700,6 +706,7 @@ Want something added or moved up? [Open an issue](https://github.com/mimikm/Pred
 | 0.5.2 | Octopus Intelligent: charge target read as charge to add when the charger is linked (#9), ready-by time from Octopus's target time (#10) |
 | 0.5.3 | Control health ignores problems during Axle VPP events and has a Dismiss button (#11) |
 | 0.5.4 | History tab: Today so far, export rate line (#12) |
+| 0.5.5 | Battery chart from midnight with today so far (#14), solar on the battery chart and a fixed solar scale (#13) |
 
 ### 🔜 0.4.x – More of Predbat's data
 
